@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<title>W Beast</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="application-name" content="W Beast">
+<meta name="apple-mobile-web-app-title" content="W Beast">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#12475a">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="W Beast">
+<meta property="og:title" content="W Beast: Obstetrics Written Qs 3D">
+<meta property="og:description" content="502 obstetrics questions, each answer as a 3D model">
+<meta property="og:url" content="https://boehab122-cpu.github.io/w-beast/">
+<meta property="og:image" content="https://boehab122-cpu.github.io/w-beast/cover.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="description" content="An interactive 3D study book of 502 obstetrics exam questions, sorted into 13 chapters such as complications, causes, management and a separate MCQ chapter. You read a question, answer it in your head, then open a 3D scene where each point of the answer appears as a model one step at a time, with mnemonic letters as 3D objects. Comparison tables with hidden answers, linked questions on the same topic across chapters, flagged questions by chapter, saved progress, search and filters for past finals and doctor-confirmed questions. Teal and red, English answers with short Egyptian Arabic lines. Like 3D flashcards or picture mnemonics.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Erica+One&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;0,800;1,400&family=Tajawal:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1f27);--ink:light-dark(#16232d,#e9f2f3);--teal:light-dark(#12475a,#1b5b71);--line:light-dark(#d9e2e7,#24414d);--soft:light-dark(#5a6a74,#9fb4bc);--red:light-dark(#c2452d,#ff8a70);--rb:#c2452d;--yel:#ffd966;--hl:light-dark(#ffee9e,#6b5713);--tip:light-dark(#fbece7,#3b2723);--mist:light-dark(#eef4f5,#15303b);--st1:light-dark(#eaf5f5,#17404f);--st2:light-dark(#bfdde2,#0c2731)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 Tajawal,"Segoe UI",Tahoma,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;text-align:inherit;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--rb);outline-offset:2px}[hidden]{display:none!important}
+.en,.qt,#qh,#pts .it,#pts .tr,#pts h3,.nt,.mn{direction:ltr;text-align:left;font-family:"Source Sans 3","Segoe UI",sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body data-v="home">
+<style>
+#app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) minmax(0,1fr)}
+#stage{position:relative;overflow:hidden;background:radial-gradient(circle at 50% 35%,var(--st1),var(--st2));touch-action:none}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.tag{position:absolute;left:0;top:0;direction:ltr;text-align:center;pointer-events:none;width:max-content;padding:2px 6px;border-radius:7px;background:var(--bg);border:1.5px solid var(--teal);font:700 11.5px/1.2 "Source Sans 3",sans-serif;display:-webkit-box;overflow:hidden;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+.tag.big{font-size:19px;padding:5px 14px;border-radius:12px;border-width:2px}
+#more{position:absolute;top:10px;inset-inline-start:12px;min-height:44px;padding:0 14px;border-radius:12px;background:var(--teal);color:#fff;font-weight:700;font-size:15px}
+.dn .tag:not(.big){font-size:10.5px;padding:1px 4px;border-width:1px;overflow-wrap:anywhere;-webkit-line-clamp:2}
+#nogl,#load{position:absolute;inset:0;display:grid;place-items:center;margin:0;padding:24px;text-align:center}
+body[data-v=home] #app{grid-template-rows:0 min(34vh,330px) minmax(0,1fr)}body[data-v=ch] #app{grid-template-rows:0 0 minmax(0,1fr)}
+body[data-v=home] #qbar,body[data-v=ch] #qbar,body[data-v=ch] #stage,body:not([data-v=home]) #home,body:not([data-v=ch]) #chap,body:not([data-v=q]) #pan{display:none}
+body[data-v=home] #stage{grid-row:2}#home,#chap,#pan{grid-row:3}
+#qbar{background:var(--teal);color:#fff;padding:8px 14px 10px}
+#back{display:inline-flex;gap:6px;align-items:center;min-height:40px;font-size:15px;opacity:.9}#back span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.top{display:flex;gap:8px;align-items:center;margin-bottom:6px}#back{flex:0 1 auto;margin-inline-end:auto}#back svg{flex:none}#flag,#rel{flex:none}#rel{order:1;display:inline-flex;gap:6px;align-items:center;min-height:40px;padding:0 12px;border-radius:10px;background:var(--yel);color:#12475a;font-weight:700;font-size:15px}#rel b{font:800 15px "Source Sans 3",sans-serif}#rel svg,.relb svg{width:20px;height:20px;fill:currentColor;stroke:currentColor;stroke-width:2;flex:none}#flag{order:2;display:inline-flex;gap:6px;align-items:center;min-height:40px;padding:0 12px;border-radius:10px;background:#ffffff24;font-weight:700;font-size:15px}#flag svg,.fg svg,#fls svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}#flag[aria-pressed=true]{background:var(--rb)}#flag[aria-pressed=true] svg,.fg[aria-pressed=true] svg{fill:currentColor}#back span{direction:ltr}
+#qh{margin:2px 0 6px;font-size:19px;line-height:1.25;font-weight:400;display:flex;gap:9px}#qh b{font-weight:800}
+.qhw{display:grid;grid-template-columns:auto 1fr;gap:9px;direction:ltr;align-items:start}#qn{font:800 15px/1 "Source Sans 3",sans-serif;background:var(--yel);color:#12475a;border-radius:7px;padding:6px 8px}#qh{display:block}
+#qp{direction:ltr;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pl{font:600 13px/1.2 "Source Sans 3",sans-serif;padding:3px 8px;border-radius:7px;background:var(--mist);color:var(--ink)}#qbar .pl{background:#ffffff24;color:#fff}
+.pl.fin,#qbar .pl.fin{background:#fff;color:#12475a;font-weight:800}.qr .pl.fin{background:var(--teal);color:#fff}.pl.ess,#qbar .pl.ess{background:var(--yel);color:#12475a;font-weight:800}.pl.out,#qbar .pl.out{background:light-dark(#dfe5e9,#33444d);color:light-dark(#42505a,#c4d2d8)}
+.st{width:18px;height:18px;fill:none;stroke:#e0a800;stroke-width:2}.st.on{fill:var(--yel)}
+</style>
+<div id="app">
+<header id="qbar"><div class="top"><button id="back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M9 5l7 7-7 7"/></svg><span></span></button><button id="flag" aria-pressed="false"></button><button id="rel" aria-haspopup="dialog"></button></div>
+<div class="qhw"><span id="qn"></span><h1 id="qh"></h1></div><div id="qp"></div><button id="ret" hidden></button></header>
+<div id="stage"><canvas id="c" aria-label="المجسم"></canvas><div id="tags"></div><button id="more" hidden>باقي المحطات ↓</button><p id="load">بيحمّل الأسئلة…</p><p id="nogl" hidden>المتصفح ده مش فاتح الـ3D. افتح الصفحة من Safari أو Chrome.</p></div>
+<style>
+#home,#chap{overflow-y:auto;-webkit-overflow-scrolling:touch}
+#home>div,#chap>div{max-width:1000px;margin-inline:auto;padding:14px 16px 40px}
+#home h1,#chap h1{font:400 30px/1.05 "Erica One","Archivo Black",sans-serif;direction:ltr;text-align:left;margin:0;color:light-dark(#12475a,#cfe9ef)}
+#home .lead{margin:6px 0 12px;color:var(--soft)}#home .lead b{color:var(--ink)}
+.fl{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:10px -16px;padding-inline:16px}.fl::-webkit-scrollbar{display:none}
+.fl button{flex:none;min-height:44px;padding:0 15px;border-radius:12px;background:var(--mist);font-weight:700;font-size:15px}.fl [aria-pressed=true]{background:var(--teal);color:#fff}
+#find{width:100%;min-height:46px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:inherit;font:500 16px Tajawal,sans-serif;padding:0 14px}
+#cont{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:54px;padding:8px 16px;border-radius:14px;background:var(--rb);color:#fff;font-weight:700;font-size:17px;margin-bottom:10px}.ce{direction:ltr;font:600 15px "Source Sans 3",sans-serif}
+#chs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:0 22px}
+.ch{direction:ltr;display:grid;grid-template-columns:1fr auto;gap:8px 10px;align-items:baseline;padding:14px 2px 13px;border-bottom:1.5px solid var(--line)}.ch:disabled{opacity:.4}
+.cn{font:800 18px/1.2 "Source Sans 3",sans-serif}.cc{font:600 15px "Source Sans 3",sans-serif;color:var(--soft)}.bar{grid-column:1/-1;height:6px;border-radius:3px;background:var(--mist)}.bar i{display:block;height:100%;border-radius:3px;background:var(--rb)}
+#chap h2{direction:ltr;text-align:left;font:800 17px/1.2 "Source Sans 3",sans-serif;color:light-dark(#12475a,#9fd3e0);margin:22px 0 2px}
+.row{direction:ltr;display:grid;grid-template-columns:1fr 46px;border-bottom:1.5px solid var(--line)}.qr{display:grid;grid-template-columns:46px 1fr;gap:8px;align-items:start;padding:12px 0}.qr .n small{display:block;font-size:10.5px;line-height:1.2;font-weight:600;color:var(--soft);overflow:hidden;text-overflow:ellipsis}.fg{display:grid;place-items:center;min-height:46px;color:var(--soft)}.fg[aria-pressed=true]{color:var(--red)}.ks{font:700 13px/1.2 Tajawal,sans-serif;padding:4px 8px;border-radius:7px;background:var(--mist)}.k1 .ks{background:#3f8a43;color:#fff}.k2 .ks{background:var(--yel);color:#12475a}
+#fls{display:flex;align-items:center;gap:10px;width:100%;min-height:50px;padding:0 16px;border-radius:14px;border:1.5px solid var(--line);font-weight:700;font-size:16px;margin-bottom:10px}#fls svg{color:var(--red)}#fls span{flex:1}#fls b{font:800 17px "Source Sans 3",sans-serif}#fls:disabled{opacity:.5;cursor:default}#sv{color:var(--soft);font-size:14px;margin:18px 0 0}.cc em{font-style:normal;color:light-dark(#2f7a34,#7fcf83);font-weight:800}
+.fd summary{direction:ltr;display:flex;justify-content:space-between;align-items:center;min-height:54px;border-bottom:1.5px solid var(--line);cursor:pointer;list-style:none}.fd summary::-webkit-details-marker{display:none}.fd summary b{font:800 15px/28px "Source Sans 3",sans-serif;min-width:28px;text-align:center;border-radius:8px;background:var(--rb);color:#fff}.fd[open] summary .cn{color:var(--red)}.fd .row{padding-inline-start:6px}
+.qr .n{font:800 15px/1.4 "Source Sans 3",sans-serif;color:light-dark(#12475a,#9fd3e0)}.qt{font-size:17px;line-height:1.32}.pls{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center}
+.emp{color:var(--soft);padding:20px 0}#chb{min-height:44px;font-weight:700;color:var(--soft)}
+</style>
+<style>.wb{direction:ltr;display:flex;align-items:center;gap:14px;margin-bottom:10px}.wb img{width:72px;height:72px;flex:none;display:block}.wb p{margin:3px 0 0;font:700 17px/1.2 "Source Sans 3","Segoe UI",sans-serif;color:var(--soft);text-align:left}@media(min-width:900px){.wb img{width:92px;height:92px}.wb p{font-size:20px}}</style>
+<main id="home"><div><div class="wb"><img src="icon-192.png" alt="" width="192" height="192"><div><h1>W Beast</h1><p>Obstetrics Written Qs 3D</p></div></div><p class="lead">اقرا السؤال، جاوب في دماغك، ولو وقفت افتح المجسم. <span id="sum"></span></p><button id="cont" hidden></button><button id="fls"></button>
+<input id="find" type="search" placeholder="دوّر بكلمة: PROM, twins, SHOCK" aria-label="دوّر على سؤال"><div class="fl" id="hf"></div><div id="chs"></div><p id="sv"></p><p id="pw" hidden></p><button id="mvb">انقل تقدّمك لجهاز تاني</button></div></main>
+<section id="chap"><div><button id="chb">كل الشباتر</button><h1 id="ct"></h1><div class="fl" id="cf"></div><div id="ql"></div></div></section>
+<style>
+#pan{display:flex;flex-direction:column;background:var(--bg);border-top:1.5px solid var(--line)}
+#prog{display:flex;direction:ltr;gap:3px;padding:7px 14px 0}#prog i{flex:1;height:5px;border-radius:3px;background:var(--line)}#prog .d{background:light-dark(#e3a294,#8c4a3c)}#prog .n{background:var(--rb)}
+#pts{flex:1;overflow-y:auto;padding:8px 14px 12px;position:relative}
+.ask{padding-top:6px;font-size:18px}.ask p{margin:0 0 10px}.hint{margin:2px 0 10px;font-size:17px;line-height:1.55;font-weight:700}
+.mn{margin:0 0 8px;font-size:16px}.mn b{font:400 19px "Archivo Black",sans-serif;color:var(--red);margin-inline-end:6px}.mn em{color:var(--soft)}
+#pts h3{margin:10px 0 2px;font-size:16px;font-weight:800;color:light-dark(#12475a,#9fd3e0)}
+.it{display:grid;grid-template-columns:auto 1fr;gap:9px;padding:6px 8px;border-radius:10px;font-size:17px;line-height:1.36;cursor:pointer;font-weight:400}.it.on,.tr.on{background:var(--mist)}.no{color:var(--soft);opacity:.55}
+.it b,.tr b,.nt b{font-weight:800}mark{background:var(--hl);color:inherit;border-radius:3px;padding:0 1px}.it i,.nt i{font-style:normal;color:var(--red)}
+.bg{background:var(--rb);color:#fff;font:800 14px/22px "Source Sans 3",sans-serif;min-width:22px;height:22px;text-align:center;border-radius:6px;margin-top:1px}.bg.w{padding:0 7px}.bg.y,.bd{background:var(--yel);color:#12475a}.bd{display:inline-block;font:800 13px/17px "Source Sans 3",sans-serif;min-width:17px;text-align:center;border-radius:4px;margin:0 2px}.mic{width:10px;height:12px;fill:#12475a;color:#12475a;vertical-align:-1px}
+.bl{width:7px;height:7px;border-radius:50%;background:var(--teal);margin:8px 7px 0}.hid{color:transparent!important}.hid *{color:transparent!important;background:none!important}.now{box-shadow:inset 0 -2px 0 var(--rb)}
+.tr{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:8px;padding:7px 8px;border-bottom:1.5px solid var(--line);font-size:16px;line-height:1.28;cursor:pointer;font-weight:400}.tr[style*="n:5"]{font-size:14px;grid-template-columns:1.55fr repeat(4,minmax(0,1fr));gap:6px}.tr span{overflow-wrap:break-word}.tr[style*="n:4"]{font-size:14.5px;gap:6px}.tr.two{grid-template-columns:18px 1.1fr 1fr 1fr!important}.tr .as{font-weight:700}.hc{display:grid;place-items:center;min-height:34px;border-radius:8px;background:var(--mist);border:1.5px dashed light-dark(#8fb3bf,#3f6675);color:var(--soft);font-weight:800}.on .hc{background:var(--bg)}.th{font-weight:800;color:light-dark(#12475a,#9fd3e0);cursor:default;font-size:15px}
+.nt{margin-top:8px;padding:9px 12px;border-radius:10px;background:var(--tip);font-size:16px;line-height:1.36}.nt.warn{background:var(--mist)}
+.blind .on:not(.peek) .tx,.blind .it:not(.peek) .tx{filter:blur(6px)}
+#ctl{display:grid;gap:8px;padding:8px 14px max(10px,env(safe-area-inset-bottom,0px));border-top:1.5px solid var(--line)}
+#ctl button{min-height:50px;border-radius:14px;font-weight:700;font-size:17px;text-align:center;background:var(--mist);padding:0 10px}#ctl .p{background:var(--rb);color:#fff}#ctl button:disabled{opacity:.4}#ctl [aria-pressed=true]{background:var(--teal);color:#fff}
+#ctl>*{display:none}#ctl.a>.a,#ctl.s>.s,#ctl.e>.e{display:block}#ctl.a{grid-template-columns:1.7fr 1fr 1fr}#ctl.s{grid-template-columns:1.35fr 1.25fr .9fr}#ctl.e{grid-template-columns:1fr 1fr}
+body[data-v=q] #app{grid-template-rows:auto minmax(0,1.08fr) minmax(0,1fr)}
+@media(min-width:900px) and (orientation:landscape){body[data-v=q] #app{grid-template-columns:minmax(0,1.5fr) minmax(360px,1fr);grid-template-rows:auto minmax(0,1fr)}body[data-v=q] #stage{grid-row:1/3;grid-column:1}#qbar{grid-column:2;grid-row:1}#pan{grid-column:2;grid-row:2}.tag{font-size:14px}.tag.big{font-size:23px}#home h1,#chap h1{font-size:42px}}
+#ret{display:flex;justify-content:space-between;gap:10px;align-items:center;width:100%;min-height:40px;margin-top:8px;padding:0 12px;border-radius:10px;background:#ffffff24;font-weight:700;font-size:15px}#ret bdi,.relb bdi{font:600 15px "Source Sans 3",sans-serif}
+.relb{display:flex;gap:8px;align-items:center;width:100%;min-height:48px;margin-top:12px;padding:0 14px;border-radius:12px;border:1.5px solid var(--line);font-weight:700;font-size:16px}
+#mvb{min-height:46px;margin-top:10px;padding:0 16px;border-radius:12px;background:var(--mist);font-weight:700}#pw{color:var(--soft);font-size:14px;margin:6px 0 0}
+#mv{width:min(92%,460px);border:0;border-radius:20px;padding:18px;background:var(--bg);color:var(--ink)}#mv[open]{display:grid;gap:10px}#mv::backdrop{background:#06151ba8}#mv h2{margin:0;font-size:20px}#mv label{font-weight:700;margin-top:4px}#mv textarea{width:100%;border-radius:12px;border:1.5px solid var(--line);background:var(--mist);color:inherit;font:500 16px/1.35 ui-monospace,monospace;padding:10px;resize:none;overflow-wrap:anywhere}#mv button{min-height:48px;border-radius:12px;background:var(--mist);font-weight:700;text-align:center}#mv .p{background:var(--rb);color:#fff}#mv p{margin:0;color:var(--soft);min-height:1.4em}
+#rels{width:min(100%,640px);max-width:none;max-height:86dvh;margin:auto auto 0;padding:0;border:0;border-radius:20px 20px 0 0;background:var(--bg);color:var(--ink);overflow:hidden}#rels[open]{display:flex;flex-direction:column}#rels::backdrop{background:#06151ba8}
+.rh{display:grid;grid-template-columns:1fr 46px;align-items:start;padding:14px 16px 6px;direction:ltr}.rh h2{margin:0;font:800 22px/1.2 "Source Sans 3",sans-serif;color:light-dark(#12475a,#cfe9ef)}.rh p{margin:2px 0 0;direction:rtl;text-align:left;color:var(--soft);font-size:15px}.rh p b{color:var(--ink)}#rx{width:46px;height:46px;display:grid;place-items:center;border-radius:12px;background:var(--mist)}#rx svg{width:20px;stroke:currentColor;stroke-width:2.6;fill:none}
+#rc{direction:ltr;margin:4px 0 6px;padding-inline:16px;flex:none}#rc button{font-family:"Source Sans 3",sans-serif}#rl{overflow-y:auto;padding:0 16px max(24px,env(safe-area-inset-bottom,0px));overscroll-behavior:contain}#rl h3{direction:ltr;text-align:left;font:800 15px "Source Sans 3",sans-serif;color:light-dark(#12475a,#9fd3e0);margin:16px 0 0}#rl .fd{margin-top:18px}#rl .fd summary{direction:rtl;font-weight:700}
+</style>
+<section id="pan"><div id="prog"></div><div id="pts"></div>
+<div id="ctl"><button id="show" class="a p">وريني المجسم</button><button id="hintb" class="a">تلميح</button><button id="know" class="a">عارفها</button>
+<button id="next" class="s p">التالي</button><button id="again" class="s">شوفها تاني</button><button id="prev" class="s">السابق</button>
+<button id="yes" class="e p">ثبتت، اللي بعده</button><button id="no" class="e">أعيدها بعدين</button><button id="blind" class="e" aria-pressed="false">اخفي الكلام</button><button id="redo" class="e">من الأول</button></div></section>
+</div>
+<dialog id="mv" aria-labelledby="mvt"><h2 id="mvt">انقل تقدّمك لجهاز تاني</h2><label for="mvc">1. انسخ الكود من الجهاز اللي عليه تقدّمك</label><textarea id="mvc" readonly rows="3" dir="ltr"></textarea><button id="mvy" class="p">انسخ الكود</button><label for="mvi">2. الصقه هنا على الجهاز التاني</label><textarea id="mvi" rows="3" dir="ltr" placeholder="OBS1-"></textarea><button id="mva">ضيف التقدّم</button><p id="mvm" role="status"></p><button id="mvx">اقفل</button></dialog>
+<dialog id="rels" aria-labelledby="rt"><div class="rh"><div><h2 id="rt"></h2><p id="rs"></p></div><button id="rx" aria-label="اقفل"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div><div class="fl" id="rc"></div><div id="rl"></div></dialog>
+<script src="engine.js"></script><script src="womb.js"></script><script src="props.js"></script><script src="bodies.js"></script><script src="extra.js"></script><script src="app.js"></script>
+<script>
+{ const p = document.getElementById('pw'), app = matchMedia('(display-mode: standalone)').matches || navigator.standalone, ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  const say = t => { p.hidden = false; p.textContent = t; }, tip = app ? '' : ios ? ' نزّله على جهازك: Share وبعدين Add to Home Screen.' : ' نزّله على جهازك: من قايمة المتصفح اختار Install app أو Add to Home screen.';
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => say('الموقع بقى شغال من غير نت.' + tip)).catch(() => { if (tip) say(tip.trim()); }); }
+</script>
+</body></html>
