@@ -70,6 +70,7 @@ One question is one line of the json file.
 - `c` chapter letter, `ch` its name, `sec` the heading in the list, `br` branch: `h` chest, `c` cardiology, `n` nephrology.
 - `fl` contains `M` when the doctor confirmed the question (the yellow star).
 - `it` is the answer. A line has its steps in `t`, a model for each step in `v`, a small name for each model in `l`, and its letter in `b`. A table is `{"h":[headings]}` followed by `{"r":[cells],"v":[model]}`.
+- A question with choices also has `op`, the five choices, and `an`, the place of the right one counted from 0. `it` then says why. `src` `61.5` and `E` in `fl` mark the exam of batch 61.5 (red word, star, own filter `b615`).
 - Text: `**bold**`, `~~story word~~`, `==highlight==`, `[[C7|link to a question]]`.
 - Models: `name+small one beside it#TEXT`, with `~` between two models. `node tools/models.js` prints every name, `python3 tools/sheet.py out.jpg H.mi A.copd` draws the ones you name.
 - `python3 tools/suggest.py h "**Respiratory failure** • cor pulmonale"` writes such a line from plain text and picks the models from the words. Look at them before you keep them.
