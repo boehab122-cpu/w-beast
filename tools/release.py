@@ -25,7 +25,8 @@ SUBS = {}
 for m in re.finditer(r"^  (\w\w): \{(.*)\},?$", block, re.M):
     g = lambda k: (re.search(r"\b%s: '([^']*)'" % k, m.group(2)) or [None, ''])[1]
     js = re.search(r"\bjs: \[([^\]]*)\]", m.group(2)).group(1)
-    SUBS[m.group(1)] = dict(q=g('q'), tp=g('tp'), order=g('order'), key=g('key'), js=re.findall(r"'([^']+)'", js))
+    order = re.search(r"\border: (?:'([^']*)'|\[([^\]]*)\])", m.group(2)); order = list(order.group(1)) if order.group(1) else re.findall(r"'([^']+)'", order.group(2))
+    SUBS[m.group(1)] = dict(q=g('q'), tp=g('tp'), order=order, key=g('key'), js=re.findall(r"'([^']+)'", js))
 assert SUBS, 'no subjects found in app.js'
 if len({s['key'] for s in SUBS.values()}) != len(SUBS): bad.append('two subjects save in the same place (key)')
 mv = re.search(r'const MOVED = \{(.*?)\};', app, re.S).group(1)
@@ -42,12 +43,16 @@ for s, S in SUBS.items():
     for i in {i for i in ids if ids.count(i) > 1}: bad.append(f'{s}: {i} is used twice')
     for q in Q:
         i = q['id']
-        if not re.fullmatch(r'[A-Z]\d+', i): bad.append(f'{s}: {i} must be one capital letter and a number')
+        if not re.fullmatch(r'[A-Z]{1,2}\d+', i): bad.append(f'{s}: {i} must be one or two capital letters and a number')
         if (q.get('c') or i[0]) not in S['order']: bad.append(f'{s}: chapter {(q.get("c") or i[0])} of {i} is not in the order of app.js, so nobody would see it')
         for t in re.findall(r'\[\[(\w+)\|', json.dumps(q, ensure_ascii=False)) + q.get('rf', []):
             if t not in have: bad.append(f'{s}: {i} links to {t}, which does not exist')
-        for e in q['it']:
-            if 'h' not in e and not e.get('v'): bad.append(f'{s}: {i} has a line without a model')
+        shown = [e for e in q['it'] if 'h' not in e]; with3d = any(e.get('v') for e in shown)  # a question may have no models at all: then it is words only
+        if not shown: bad.append(f'{s}: {i} has no answer')
+        for e in shown:
+            if with3d and not e.get('v') and (e.get('r') or s != 'oo'): bad.append(f'{s}: {i} has a line without a model')
+            if with3d and q.get('fig'): bad.append(f'{s}: {i} has models and a chart: only one of them can be shown'); break
+            if q.get('fig') and not e.get('f'): bad.append(f'{s}: {i} shows a chart, so every line needs "f": where to look')
     old = reg.get(s, {})
     for i, t in old.items():
         if i not in have:

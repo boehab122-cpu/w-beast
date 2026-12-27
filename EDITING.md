@@ -25,10 +25,14 @@ Phones take the update by themselves: at once on the first pages, and at the nex
 |---|---|
 | `questions.json`, `topics.json` | Obstetrics: questions, linked topics |
 | `im.json`, `im_topics.json` | Internal Medicine: questions and cases, linked topics |
+| `oo.json`, `oo_topics.json` | Obstetrics OSCE: questions, linked topics and the stars of each chapter (`st`) |
 | `app.js` | The pages, the saved progress, the 3D scene |
 | `index.html` | Markup and colours |
 | `engine.js`, `womb.js`, `props.js`, `bodies.js`, `extra.js` | 3D engine and the shared models |
-| `im.js` | Models of Internal Medicine, loaded only with that subject |
+| `im.js` | Models of Internal Medicine, loaded with that subject and with the OSCE |
+| `mv.js` | The moving scenes: mother, baby and hands posed step by step |
+| `oo.js` | Scenes (`Y.`) and still models (`J.`) of the OSCE subject |
+| `pg.js` | Partograms drawn from their numbers |
 | `install.js`, `sw.js` | Home-screen card, offline use |
 | `tools/` | Release, tests, the list of published ids, and helpers for writing questions |
 
@@ -50,6 +54,17 @@ One question is one line of the json file.
 - `python3 tools/suggest.py h "**Respiratory failure** • cor pulmonale"` writes such a line from plain text and picks the models from the words. Look at them before you keep them.
 - `tools/book/parse_im.py` and `parse_cases.py` read a Written Qs PDF with the same layout as the Internal Medicine book, for comparing a newer edition with the site.
 - Cases also have `sc` (the scene with the clues), `sl` (its names), `gp` (0 final, 1 other exams, 2 department and lecture, 3 not asked yet) and `rf` (written questions to review). Each line of `it` is one small question, `sq`, with its answer.
+
+## What the OSCE subject adds
+
+- Ids and chapters may have two letters (`QR5`), and `order` in `SUBS` is a list.
+- `br` is the kind of station: `hi` history, `ex` examination, `pi` picture, `ca` case, `op` operative. `rp` says how many times it was asked; the filters use it.
+- **Words only.** A question whose lines have no `v` at all shows no stage: only the question and its answer. In a question with models, a single line may stay without one, a table row may not.
+- **Moving scenes.** `Y.msv3` is one step of a manoeuvre. When it stands alone it moves and carries its own labels, so it needs no `l`. Beside other models it would be too wide: give it a step of its own.
+- **Several steps for one line.** `"v":["Y.rit1","Y.rit2"]` with one text shows them one after the other.
+- **Partograms.** `"fig":"Z12"` shows a chart from `pg.js`, `"f0"` is what shows with the question, and every line says where to look: `"f":"cx@4"` is the dilatation up to hour 4, `"f":"Z18:ct"` the contractions of another chart. The parts are listed at the top of `pg.js`.
+- Notes at the end: `"nt":[["warn","…"],["ar","…"]]`, the second kind is Egyptian Arabic.
+- Arabic cells and notes read from right to left by themselves.
 
 ## A new subject
 

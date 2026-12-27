@@ -2,7 +2,7 @@
 
 # W Beast
 
-Medical finals in 3D. Pick a subject, read a question or a case, answer it in your head, then open the answer as 3D models, one point at a time.
+Medical finals and OSCE in 3D. Pick a subject, read a question or a case, answer it in your head, then open the answer as 3D models, one point at a time.
 
 **Open it:** https://boehab122-cpu.github.io/w-beast/
 
@@ -10,6 +10,7 @@ Medical finals in 3D. Pick a subject, read a question or a case, answer it in yo
 |---|---|
 | Obstetrics, final | 502 questions |
 | Internal Medicine, final (Chest, Cardiology, Nephrology) | 670 questions and 108 cases |
+| Obstetrics, OSCE | 300 questions: history in Arabic, examination, pictures, cases, manoeuvres in motion, partograms |
 
 Each person's progress and flags stay on their own device, separately for each subject. After the first visit the site works offline, and updates arrive by themselves.
 

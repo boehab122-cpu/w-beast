@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """python3 tools/test.py            opens every question at every step on a phone size, then checks that progress survives an update
-python3 tools/test.py ob 820x1180 dark     one subject, another size, dark colours
+python3 tools/test.py oo 820x1180 dark     one subject, another size, dark colours
 python3 tools/test.py features            only the buttons, filters, links and codes
 python3 tools/test.py update OLDFOLDER     only the update check: OLDFOLDER holds the version people have now
 Needs Python with Playwright and its Chromium. The fonts and the internet are not needed."""
@@ -22,11 +22,11 @@ class Site:
         s.srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), H); threading.Thread(target=s.srv.serve_forever, daemon=True).start(); s.url = f'http://127.0.0.1:{s.srv.server_port}/w-beast/'
 CHECK = r'''async ([sub, ids]) => { const out = [], bad = (id, k, m) => out.push(`${id} step ${k}: ${m}`), box = e => e.getBoundingClientRect(), $ = i => document.getElementById(i);
   for (const id of ids) { location.hash = `${sub}/q-${id}`; for (let i = 0; i < 400 && wq.cur?.id !== id; i++) await new Promise(r => setTimeout(r, 5)); if (wq.cur?.id !== id) { bad(id, '-', 'did not open'); continue; } wq.stop(); const n = wq.st.length;
-    for (let k = -1; k <= n; k++) { try { wq.snap(k); } catch (e) { bad(id, k, 'error ' + e.message); continue; } const S = box($('stage')), P = $('pts');
+    for (let k = -1; k <= n; k++) { try { wq.snap(k); } catch (e) { bad(id, k, 'error ' + e.message); continue; } const S = box($('stage')), P = $('pts'), words = document.body.classList.contains('tx'), chart = document.body.classList.contains('chart');
       if (document.documentElement.scrollWidth > innerWidth) bad(id, k, 'page wider than the screen'); if (P.scrollWidth > P.clientWidth + 1) bad(id, k, 'answer wider than its panel'); if ($('qbar').scrollWidth > $('qbar').clientWidth + 1) bad(id, k, 'question bar too wide');
-      if (S.height < 150) bad(id, k, 'model area only ' + Math.round(S.height)); if (!P.textContent.trim()) bad(id, k, 'empty answer');
+      if (!words && S.height < 150) bad(id, k, 'model area only ' + Math.round(S.height)); if (words && P.clientHeight < 200) bad(id, k, 'answer area only ' + P.clientHeight); if (chart && !$('fig').querySelector('svg')) bad(id, k, 'no chart'); if (!P.textContent.trim()) bad(id, k, 'empty answer');
       for (const c of P.querySelectorAll('.tr>span')) if (c.scrollWidth > c.clientWidth + 1) { bad(id, k, 'table word cut: ' + c.textContent.slice(0, 40)); break; }
-      const L = [...document.querySelectorAll('#tags .tag,#minis:not([hidden]) .mini')].filter(e => e.style.display !== 'none' && e.offsetWidth).map(e => [e, box(e)]);
+      const L = chart ? [] : [...document.querySelectorAll('#tags .tag,#minis:not([hidden]) .mini,#pins:not([hidden]) .pin')].filter(e => e.style.display !== 'none' && e.style.visibility !== 'hidden' && e.offsetWidth).map(e => [e, box(e)]);
       for (const [e, b] of L) { if (b.left < S.left - 1 || b.right > S.right + 1 || b.top < S.top - 1 || b.bottom > S.bottom + 1) bad(id, k, 'label outside: ' + e.textContent.slice(0, 40)); if (e.scrollHeight > e.clientHeight + 3) bad(id, k, 'label cut: ' + e.textContent.slice(0, 60)); }
       if (k < n) for (let i = 0; i < L.length; i++) for (let j = 0; j < i; j++) { const a = L[i][1], b = L[j][1], w = Math.min(a.right, b.right) - Math.max(a.left, b.left), h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top); if (w > 4 && h > 4) bad(id, k, `labels overlap ${Math.round(w)}x${Math.round(h)}: ${L[i][0].textContent.slice(0, 24)} / ${L[j][0].textContent.slice(0, 24)}`); } } }
   return out; }'''
@@ -47,7 +47,7 @@ def features():
         def phone():
             c = b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block'); c.route('**/fonts.g*/**', lambda r: r.abort()); g = c.new_page(); g.on('pageerror', lambda e: errs.append(str(e)[:200])); return c, g
         c, g = phone(); at = lambda h, w: (g.evaluate(f"location.hash = '{h}'"), g.wait_for_function(w)); q = lambda i: at(('im/' if i[0] in 'ABNK' else SUB[0] + '/') + 'q-' + i, f"wq.cur?.id === '{i}'"); SUB = ['im']; n = lambda e: g.locator(e).count(); txt = lambda e: g.locator(e).first.inner_text()
-        g.goto(site.url); g.wait_for_function('window.wq'); say(n('.sub') == 2, 'two subjects on the first page')
+        g.goto(site.url); g.wait_for_function('window.wq'); say(n('.sub') == 3, 'three subjects on the first page')
         g.click('.s-im .go'); g.wait_for_function("wq.mode === 'home' && wq.sub === 'im'"); all1 = n('.ch'); g.click('#hb [data-b=c]'); say(n('.ch') < all1 and 'Cases: Chest' not in txt('#chs') and 'Cases: Cardiology' in txt('#chs'), 'Cardiology only'); left = txt('#sum'); g.click('#hb [data-b=""]'); say('778' in txt('#sum') and '778' not in left, 'counts follow the branch: ' + left)
         g.fill('#find', 'hoards'); g.wait_for_timeout(50); r = n('#chs .row'); say(0 < r < 40, f'search HOARDS: {r} questions'); g.fill('#find', 'zzz'); say('مفيش' in txt('#chs'), 'search with no result says so'); g.fill('#find', '')
         g.click('#hf [data-f=fin]'); g.click('[data-c=A]'); g.wait_for_function("wq.mode === 'ch'"); say('Asked in the Final' in txt('#ql h2') and n('#ql .row') < 46, f'Final filter in chest cases: {n("#ql .row")} cases'); g.click('#cf [data-f=all]'); say(n('#ql .row') == 46 and n('#ql h2') == 4, 'all 46 chest cases in 4 groups'); names = txt('#ql').lower(); say('diagnosis' not in names, 'the list does not give the diagnosis away')
@@ -59,17 +59,22 @@ def features():
         q('V10'); say(n('#pts .hc') > 5, 'comparison: names shown, answers hidden'); h = n('#pts .hc'); g.locator('#pts .hc').first.click(); say(n('#pts .hc') == h - 1, 'one cell opens alone'); g.click('#show'); g.evaluate('wq.to(wq.st.length)'); say(n('#pts .hc') == 0, 'all answers at the end'); g.click('#blind'); say(n('#pts .hc') > 5, 'and hidden again for revision'); g.click('#blind')
         SUB[0] = 'ob'; at('ob', "wq.sub === 'ob' && wq.mode === 'home'"); say('0' in txt('#sum') and g.locator('#hb').is_hidden(), 'obstetrics has its own progress and no branches'); say(n('.ch') == 13, '13 obstetrics chapters'); g.click('#hf [data-f=star]'); say('/' in txt('.ch .cc'), 'the doctor star filter works'); g.click('#hf [data-f=all]')
         at('ob/q-C5', "wq.sub === 'ob' && wq.cur?.id === 'C5'"); g.click('#know'); at('ob/q-D7', "wq.cur?.id === 'D7'"); g.click('#flag'); at('ob/q-Q3', "wq.cur?.id === 'Q3'"); g.click('#show'); g.evaluate('wq.to(wq.st.length)'); g.click('#no')
-        g.evaluate("location.hash = '#q-C7'"); g.wait_for_function("wq.cur?.id === 'C7' && location.hash === '#ob/q-C7'"); say(True, 'links from the old site still open')
-        code = g.evaluate('wq.code()'); boxes = g.evaluate("[localStorage.wq3d, localStorage['wq3d-im']]"); say(re.fullmatch(r'[A-Za-z0-9-]+', code) is not None, f'the code is letters and digits only ({len(code)} characters)')
-        c2, g2 = phone(); g2.goto(site.url); g2.wait_for_function('window.wq'); g2.click('#land .mvb'); g2.fill('#mvi', code); g2.click('#mva'); g2.wait_for_timeout(150); n2 = g2.evaluate("[localStorage.wq3d, localStorage['wq3d-im']]")
-        for x, y, s in zip(boxes, n2, ('ob', 'im')): x, y = json.loads(x), json.loads(y); say({i: v for i, v in x['k'].items()} == y['k'] and [i for i, v in sorted(x['g'].items()) if v] == sorted(y['g']), f'the code carries {s}: {len(y["k"])} answers, {len(y["g"])} flags')
+        # the OSCE subject: words only, a chart, a moving scene, its own filters and progress
+        at('oo', "wq.sub === 'oo' && wq.mode === 'home'"); say('300' in txt('#sum') and n('.ch') == 27, f'OSCE: {n(".ch")} chapters, its own progress'); g.click('#hb [data-b=op]'); g.click('#hf [data-f=hot]'); say(n('.ch:not([disabled])') < 10 and n('.ch') < 27, 'station type and asked-again filters work together'); g.click('#hb [data-b=""]'); g.click('#hf [data-f=all]'); SUB[0] = 'oo'; qq = lambda i: at('oo/q-' + i, f"wq.cur?.id === '{i}'")
+        qq('Y7'); say(g.locator('#stage').is_hidden() and n('#pts .hc') == 8, 'history question: words only, answers hidden'); g.locator('#pts .hc').nth(3).click(); say(n('#pts .hc') == 7, 'one of them opens alone'); g.click('#again'); say(n('#pts .hc') == 0 and g.locator('#yes').is_visible(), 'or all of them at once'); g.click('#yes'); g.wait_for_function("wq.cur?.id === 'Y8'"); say(g.evaluate("wq.save.k.Y7") == 1, 'known, next question')
+        qq('Z12'); say(g.locator('#fig svg').is_visible(), 'the partogram shows with the question'); g.click('#show'); g.wait_for_timeout(900); v0 = g.locator('#fig svg').get_attribute('viewBox'); g.click('#next'); g.click('#next'); g.wait_for_timeout(1200); v1 = g.locator('#fig svg').get_attribute('viewBox'); say(v0 != v1, 'the chart moves to the line in question'); bb = g.locator('#stage').bounding_box(); g.mouse.move(200, bb['y'] + 100); g.mouse.down(); g.mouse.move(150, bb['y'] + 60, steps=4); g.mouse.up(); say(g.locator('#fig svg').get_attribute('viewBox') != v1, 'and it can be dragged'); qq('Z16'); say(g.locator('#fig [data-h]:not(.off)').count() == 0, 'case 4 starts with an empty sheet'); g.click('#show'); g.click('#next'); say(g.locator('#fig [data-h]:not(.off)').count() > 5, 'and fills with the hours')
+        qq('T4'); g.click('#show'); g.wait_for_timeout(300); one = g.locator('#pins .pin:visible').count(); g.wait_for_timeout(3500); say(one == 1 and g.locator('#pins .pin:visible').count() == 3, 'the manoeuvre moves and its labels come one after the other'); g.click('#flag'); qq('QR5'); g.click('#flag'); at('oo/flags', "wq.mode === 'fl'"); say(n('#ql .fd') == 2, 'its flags are grouped by chapter')
+        SUB[0] = 'ob'; g.evaluate("location.hash = '#q-C7'"); g.wait_for_function("wq.cur?.id === 'C7' && location.hash === '#ob/q-C7'"); say(True, 'links from the old site still open')
+        code = g.evaluate('wq.code()'); boxes = g.evaluate("[localStorage.wq3d, localStorage['wq3d-im'], localStorage['wq3d-oo']]"); say(re.fullmatch(r'[A-Za-z0-9-]+', code) is not None, f'the code is letters and digits only ({len(code)} characters)')
+        c2, g2 = phone(); g2.goto(site.url); g2.wait_for_function('window.wq'); g2.click('#land .mvb'); g2.fill('#mvi', code); g2.click('#mva'); g2.wait_for_timeout(150); n2 = g2.evaluate("[localStorage.wq3d, localStorage['wq3d-im'], localStorage['wq3d-oo']]")
+        for x, y, s in zip(boxes, n2, ('ob', 'im', 'oo')): x, y = json.loads(x), json.loads(y); say({i: v for i, v in x['k'].items()} == y['k'] and [i for i, v in sorted(x['g'].items()) if v] == sorted(y['g']), f'the code carries {s}: {len(y["k"])} answers, {len(y["g"])} flags')
         ts = g2.evaluate('Date.now().toString(36)'); say(g2.evaluate(f"wq.readCode('OBS1-C1.C2_R3_-D1.D2-C2-{ts}')") == 5 and g2.evaluate("JSON.parse(localStorage.wq3d).k.C1 === 1"), 'a code from the old site still works'); say(g2.evaluate("wq.readCode('WB1-hello')") == -1, 'a broken code is refused')
         t2 = c.new_page(); t2.goto(site.url + '#ob/q-R1'); t2.wait_for_function("wq.cur?.id === 'R1'"); t2.click('#know'); g.wait_for_timeout(200); say(g.evaluate("wq.save.k.R1 === 1 && wq.save.k.C5 === 1"), 'two open tabs keep each other up to date'); say(not errs, 'no errors ' + '; '.join(errs[:3])); b.close()
     return not bad
 def update(old):
     """The version people have now -> this one -> one more edit, on the same phone, with progress saved in between. Then without internet."""
     bad = []; say = lambda c, m: (print(('ok    ' if c else 'WRONG ') + m), None if c else bad.append(m))
-    legacy = 'const SUBS' not in open(old + '/app.js').read(); site = Site(old); K = {'ob': 'wq3d', 'im': 'wq3d-im'}
+    legacy = 'const SUBS' not in open(old + '/app.js').read(); site = Site(old); K = {'ob': 'wq3d', 'im': 'wq3d-im', 'oo': 'wq3d-oo'}; three = "oo: {" in open(old + '/app.js').read()
     with sync_playwright() as p, tempfile.TemporaryDirectory() as tmp:
         b = p.chromium.launch(args=ARGS); c = b.new_context(viewport={'width': 390, 'height': 844}); c.route('**/fonts.g*/**', lambda r: r.abort()); errs = []
         g = c.new_page(); g.on('pageerror', lambda e: errs.append(str(e)[:200])); get = lambda k: json.loads(g.evaluate(f"localStorage.getItem('{k}')") or 'null')
@@ -84,29 +89,32 @@ def update(old):
                 else: g.click('#know')
         g.goto(site.url); g.wait_for_function('window.wq'); ready(); study('ob', ['C1', 'C2', 'C5', 'R3', 'D7', 'M12']);
         if not legacy: study('im', ['A4', 'B3', 'C6', 'V10', 'K2', 'N9'])
+        if three: study('oo', ['Y7', 'T4', 'Z12', 'QR5', 'A6', 'S7'])
         was = {s: get(k) for s, k in K.items()}; print('saved in the old version:', {s: (len(v['k']), sum(v['g'].values())) for s, v in was.items() if v})
         site.folder = ROOT; site.log.clear(); V = lambda: json.loads(re.search(r'id="meta" type="application/json">(.*?)<', open(site.folder + '/index.html').read()).group(1))['v']; ver = "JSON.parse(document.getElementById('meta')?.textContent || '{}').v"
         for n in range(4):  # opened again and again, like a person: the new version must be there by the third time
-            g.goto('about:blank'); g.goto(site.url); g.wait_for_function('window.wq'); g.wait_for_timeout(2500)
-            if g.evaluate(ver) == V(): break
-        say(g.evaluate(ver) == V(), f'the new version is open after {n + 1} visits'); say(g.locator('.sub').count() == 2, 'the first page shows the subjects')
+            g.goto('about:blank'); g.goto(site.url); g.wait_for_function('window.wq'); g.wait_for_timeout(4000)
+            try: seen = g.evaluate(ver)
+            except Exception: g.wait_for_timeout(1500); g.wait_for_function('window.wq'); seen = g.evaluate(ver)  # it was just reloading itself with the new version
+            if seen == V(): break
+        say(seen == V(), f'the new version is open after {n + 1} visits'); say(g.locator('.sub').count() == 3, 'the first page shows the subjects')
         for s, w in was.items():
             if w: say(same(w, get(K[s])), f'{s}: every answer and flag is still there'); say(w['last'] == get(K[s])['last'], f'{s}: it still knows the last question')
         say('<b>' in g.locator('.s-ob .sc').inner_html(), 'obstetrics card: ' + g.locator('.s-ob .sc').inner_text())
-        study('im', ['A5', 'B7', 'C9', 'N3']); im = get(K['im']); say(was['ob']['k'] == get(K['ob'])['k'], 'studying medicine changes nothing in obstetrics')
+        study('oo', ['Y9', 'QR8', 'B5']); say(set(get(K['oo'])['k']) >= {'Y9', 'QR8', 'B5'}, 'the OSCE saves in its own place'); study('im', ['A5', 'B7', 'C9', 'N3']); im = get(K['im']); say(was['ob']['k'] == get(K['ob'])['k'], 'studying the others changes nothing in obstetrics')
         # one more edit: a reworded question, a new one, and a new line of code
         new = tmp + '/site'; shutil.copytree(ROOT, new, ignore=shutil.ignore_patterns('.git')); Q = json.load(open(new + '/im.json')); q = next(q for q in Q if q['id'] == 'C9'); q['q'] += ' (edited)'; x = json.loads(json.dumps(q)); x['id'] = 'C900'; Q.insert(Q.index(q) + 1, x); json.dump(Q, open(new + '/im.json', 'w'), ensure_ascii=False); open(new + '/app.js', 'a').write('\nwindow.edited = 1;\n'); r = subprocess.run([sys.executable, new + '/tools/release.py'], capture_output=True, text=True); say(r.returncode == 0, 'release: ' + r.stdout.split('\n')[0])
         g.evaluate("location.hash = 'im/q-C9'"); g.wait_for_function("wq.cur?.id === 'C9'"); g.evaluate('wq.to(1)'); site.folder = new; site.log.clear(); g.evaluate('navigator.serviceWorker.getRegistration().then(r => r.update())'); g.wait_for_selector('#upd:not([hidden])', timeout=30000)
         say(g.evaluate("wq.cur?.id === 'C9' && wq.sub === 'im'") and g.evaluate(ver) != V(), 'an update in the middle of a question waits, with a button'); got = sorted({x.split('?')[0].split('/')[-1] for x in site.log if '?v=' in x}); say(got == ['app.js', 'im.json', 'index.html'], 'only the edited files were downloaded: ' + ', '.join(got))
         g.click('#back'); g.wait_for_function('window.edited && wq.mode === "ch"'); say(g.evaluate(ver) == V(), 'it is taken at the next page'); now = get(K['im']); say(all(now['k'].get(i) == v for i, v in im['k'].items()) and all(now['g'].get(i) == v for i, v in im['g'].items()), 'im: every answer and flag is still there'); say(g.locator('[data-q="C900"]').count() == 1, 'the new question is in the list'); say(get(K['im'] + '.bak') is not None, 'a copy from before the update is kept')
-        site.down = True; g.goto('about:blank'); g.goto(site.url); g.wait_for_function('window.wq'); g.click('.s-im .go'); g.wait_for_function("wq.sub === 'im' && wq.mode === 'home'"); g.evaluate("location.hash = 'im/q-A4'"); g.wait_for_function("wq.cur?.id === 'A4'"); g.click('#show'); say(g.locator('.cq').count() > 1, 'it all works without internet'); say(not errs, 'no errors ' + '; '.join(errs[:3])); b.close()
+        site.down = True; g.goto('about:blank'); g.goto(site.url); g.wait_for_function('window.wq'); g.click('.s-im .go'); g.wait_for_function("wq.sub === 'im' && wq.mode === 'home'"); g.evaluate("location.hash = 'im/q-A4'"); g.wait_for_function("wq.cur?.id === 'A4'"); g.click('#show'); g.evaluate("location.hash = 'oo/q-S7'"); g.wait_for_function("wq.cur?.id === 'S7'"); g.click('#show'); say(g.locator('#pts .it').count() > 3 and g.locator('#fig').count() == 1, 'it all works without internet'); say(not errs, 'no errors ' + '; '.join(errs[:3])); b.close()
     return not bad
 if __name__ == '__main__':
     A = sys.argv[1:]; ok = True
     if A and A[0] == 'update' and len(A) > 1: ok = update(os.path.abspath(A[1]))
     elif A and A[0] == 'features': ok = features()
     else:
-        size = next((a for a in A if re.fullmatch(r'\d+x\d+', a)), '390x844'); W, H = map(int, size.split('x')); subs = [a for a in A if re.fullmatch(r'[a-z]{2}', a)] or ['ob', 'im']; only = next((a[1:] for a in A if a.startswith('~')), None)
+        size = next((a for a in A if re.fullmatch(r'\d+x\d+', a)), '390x844'); W, H = map(int, size.split('x')); subs = [a for a in A if re.fullmatch(r'[a-z]{2}', a)] or ['ob', 'im', 'oo']; only = next((a[1:] for a in A if a.startswith('~')), None)
         for s in subs: ok &= every(s, W, H, 'dark' if 'dark' in A else 'light', only)
         if not A:
             ok &= features()

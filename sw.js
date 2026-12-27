@@ -1,19 +1,19 @@
 // Written by tools/release.py from tools/sw.template.js. Do not edit sw.js by hand.
 // Keeps the whole site on the device, so it opens without a connection. An update downloads only the files that changed,
 // checks every one, and takes over only when all of them have arrived. Saved progress is not kept here and is never touched.
-const V = "wbeast-6ca2b840f1", FONTS = 'wbeast-fonts', CSS = "https://fonts.googleapis.com/css2?family=Archivo+Black&family=Erica+One&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;0,800;1,400&family=Tajawal:wght@500;700&display=swap", LIST = 'files.json', FILES = {
- "index.html": "98bcedc2e6",
- "manifest.webmanifest": "cd0162bd3e",
+const V = "wbeast-05ac7edfda", FONTS = 'wbeast-fonts', CSS = "https://fonts.googleapis.com/css2?family=Archivo+Black&family=Erica+One&family=Rancho&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;0,800;1,400&family=Tajawal:wght@500;700&display=swap", LIST = 'files.json', FILES = {
+ "index.html": "d4dd807392",
+ "manifest.webmanifest": "0053da6423",
  "favicon.png": "de6d291012",
  "apple-touch-icon.png": "5ad4119104",
  "icon-192.png": "6de8361e93",
  "icon-512.png": "83c8b6fc88",
- "engine.js": "3cb52d23ef",
+ "engine.js": "7da6d4202b",
  "womb.js": "17b1ba9c67",
  "props.js": "151e0e5cf0",
  "bodies.js": "6c18af2eb2",
  "extra.js": "031a509ba2",
- "app.js": "3bd818b76c",
+ "app.js": "27f6f40ce0",
  "install.js": "9c59f563da",
  "questions.json": "9e398687e2",
  "topics.json": "01112f7c2d",
@@ -21,7 +21,13 @@ const V = "wbeast-6ca2b840f1", FONTS = 'wbeast-fonts', CSS = "https://fonts.goog
  "im.json": "0ca6fc77fa",
  "im_topics.json": "b04f6598b5",
  "im.js": "e2bfb0dcd0",
- "art-im.png": "b2454157df"
+ "art-im.png": "b2454157df",
+ "oo.json": "d0153dbdd4",
+ "oo_topics.json": "c6bc268874",
+ "mv.js": "33905e847f",
+ "oo.js": "b3777c242b",
+ "pg.js": "47eef52f86",
+ "art-oo.png": "66efcf39c2"
 };
 const sha = async b => [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 10);
 async function core() {

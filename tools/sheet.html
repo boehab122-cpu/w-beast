@@ -1,7 +1,7 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#e3f1f3"><div id="w" style="position:relative;width:1500px;height:1000px"><canvas id="c" width="1500" height="1000" style="position:absolute;inset:0"></canvas></div>
-<script src="../engine.js"></script><script src="../womb.js"></script><script src="../props.js"></script><script src="../bodies.js"></script><script src="../extra.js"></script><script src="../im.js"></script><!--MORE-->
+<script src="../engine.js"></script><script src="../womb.js"></script><script src="../props.js"></script><script src="../bodies.js"></script><script src="../extra.js"></script><script src="../im.js"></script><script src="../mv.js"></script><script src="../oo.js"></script><!--MORE-->
 <script>
-const cv=document.getElementById('c');{const gc=cv.getContext;cv.getContext=function(t,o){return gc.call(this,t,{...o,preserveDrawingBuffer:true})}}
+let view=null,orb={az:0,el:0};const cv=document.getElementById('c');{const gc=cv.getContext;cv.getContext=function(t,o){return gc.call(this,t,{...o,preserveDrawingBuffer:true})}}
 const R=Renderer(cv),base0=null;
 /*PARTS*/
 window.sheet=(toks,cols)=>{document.querySelectorAll('.l').forEach(e=>e.remove());const rows=Math.ceil(toks.length/cols),cw=2.45,rh=2.75,L=[],bad=[];
