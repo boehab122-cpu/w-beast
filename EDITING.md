@@ -27,6 +27,12 @@ Phones take the update by themselves: at once on the first pages, and at the nex
 - To rename or merge an id, add it to `MOVED` in `app.js` (`{ im: { C12: 'C70' } }`). Its progress moves with it.
 - Never change the `key` of a subject in `SUBS`, the meaning of the saved values, or the address of the site. New saved things get new names beside the old ones.
 
+## Getting around
+
+- **القايمة** stands at the top of every page: main page, subjects, chapters, questions. It is built from `SUBS` and each subject's own file, so a new subject or chapter appears in it by itself. **رجوع** sits beside it. Both must stay visible at every scroll position; readers were once trapped because they were not.
+- `history.state.s` holds the pages under the present one. `move(x, true)` opens a page on top, `move(x)` takes the present one's place, and `up(x)` steps back out. Going from question to question takes the place of the last one, so one swipe always leaves a question to its list. Never set `location.hash` in the code: it adds a page the reader then has to swipe through.
+- `python3 tools/test.py moving` walks these ways with real presses and swipes.
+
 ## Where things are
 
 | File | What it holds |

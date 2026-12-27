@@ -73,6 +73,32 @@ def features():
         ts = g2.evaluate('Date.now().toString(36)'); say(g2.evaluate(f"wq.readCode('OBS1-C1.C2_R3_-D1.D2-C2-{ts}')") == 5 and g2.evaluate("JSON.parse(localStorage.wq3d).k.C1 === 1"), 'a code from the old site still works'); say(g2.evaluate("wq.readCode('WB1-hello')") == -1, 'a broken code is refused')
         t2 = c.new_page(); t2.goto(site.url + '#ob/q-R1'); t2.wait_for_function("wq.cur?.id === 'R1'"); t2.click('#know'); g.wait_for_timeout(200); say(g.evaluate("wq.save.k.R1 === 1 && wq.save.k.C5 === 1"), 'two open tabs keep each other up to date'); say(not errs, 'no errors ' + '; '.join(errs[:3])); b.close()
     return not bad
+def moving():
+    """Getting in and out, the way a finger does it: the menu, the way back, and the swipe from the edge, which must never lead back into a question already left."""
+    bad = []; say = lambda c, m: (print(('ok    ' if c else 'WRONG ') + m), None if c else bad.append(m)); site = Site(ROOT)
+    with sync_playwright() as p:
+        b = p.chromium.launch(args=ARGS); errs = []; c = b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block'); c.route('**/fonts.g*/**', lambda r: r.abort()); g = c.new_page(); g.on('pageerror', lambda e: errs.append(str(e)[:200]))
+        here = lambda: g.evaluate("[location.hash.slice(1), wq.mode, wq.cur?.id ?? null]"); mode = lambda m: g.wait_for_function(f"wq.mode === '{m}'"); on = lambda i: g.wait_for_function(f"wq.cur?.id === '{i}'"); shown = lambda e: g.locator(e).first.is_visible()
+        def swipe(): h = here(); g.evaluate('history.back()'); g.wait_for_function('h => location.hash.slice(1) !== h', arg=h[0]); g.wait_for_timeout(120); return here()
+        def pick(go, sub=None, open1=None):
+            g.locator('.mnu:visible').first.click(); g.wait_for_selector('#menu[open]')
+            if sub and not g.locator(f'[data-ms={sub}][aria-expanded=true]').count(): g.click(f'[data-ms={sub}]'); g.wait_for_selector(f'#ml [data-go="{sub}/c-C"]')
+            if open1: g.click(f'[data-mc={open1}]')
+            g.click(f'#menu [data-go="{go}"]'); g.wait_for_function("!document.getElementById('menu').open"); g.wait_for_timeout(150); return here()
+        g.goto(site.url); g.wait_for_function('window.wq'); g.click('.s-ob .go'); mode('home'); g.click('[data-c=Q]'); mode('ch'); g.click('[data-q=Q2]'); on('Q2')
+        for k in range(4): g.click('#know'); g.wait_for_timeout(60)
+        say(here()[2] == 'Q6' and shown('#qbar .mnu') and shown('#back') and 'رجوع' in g.locator('#back').inner_text(), 'the menu and the way back stand in the question')
+        say(swipe() == ['ob/c-Q', 'ch', None], 'after five questions one swipe leaves them'); g.evaluate("document.getElementById('chap').scrollTop = 9999"); g.wait_for_timeout(100); bb = g.locator('#chap .mnu').bounding_box(); say(bb['y'] >= 0 and bb['y'] < 60, 'the way out stays on the screen at the end of a long list')
+        g.click('[data-q=Q20]'); on('Q20'); g.click('#back'); mode('ch'); g.wait_for_timeout(100); say(swipe() == ['ob', 'home', None], 'back button, then a swipe: the subject, not the question again')
+        g.click('#cont'); on('Q20'); say(pick('ob/c-M') == ['ob/c-M', 'ch', None], 'from an MCQ straight to Management'); say(swipe() == ['ob', 'home', None], 'and out of it to the subject')
+        g.click('#cont'); on('Q20'); say(pick('ob/q-M5', open1='M') == ['ob/q-M5', 'q', 'M5'], 'a question picked from the menu'); g.click('#back'); mode('ch'); say(here()[0] == 'ob/c-M', 'goes back to its own chapter')
+        say(pick('im/c-R', 'im') == ['im/c-R', 'ch', None] and 'Causes' in g.locator('#ct').inner_text(), 'another subject, straight to a chapter of it'); g.click('#chb'); mode('home'); say(here()[0] == 'im', 'then its own first page'); say(pick('') == ['', 'land', None], 'and the main page')
+        g.click('.s-ob .rs'); on('M5'); g.click('#back'); mode('ch'); say(swipe() == ['', 'land', None], 'opened from the main page: chapter, then main page')
+        g.click('.s-oo .go'); mode('home'); g.click('#hb [data-b=mo]'); say(pick('oo/c-T')[1] == 'ch' and g.locator('#ql .row').count() == 6, 'a chapter picked from the menu is never empty because of a filter'); g.reload(); mode('ch'); g.click('#chb'); mode('home'); say(swipe()[0] == '', 'the way out survives a reload')
+        g.click('.s-ob .go'); mode('home'); g.fill('#find', 'PPH'); g.wait_for_timeout(100); r = g.locator('#chs [data-q]').count(); g.locator('#chs [data-q]').first.click(); mode('q'); g.click('#back'); mode('home'); say(g.locator('#chs [data-q]').count() == r > 1, 'from a search result back to the results'); g.fill('#find', '')
+        g.click('[data-c=C]'); mode('ch'); g.click('[data-q=C6]'); on('C6'); g.evaluate('wq.to(2)'); g.click('#rel'); g.wait_for_selector('#rels[open]'); g.locator('#rl [data-q]').first.click(); g.wait_for_function("wq.cur?.id !== 'C6'"); g.click('#know'); g.wait_for_timeout(100); h = swipe(); say(h[2] == 'C6' and g.evaluate("wq.st.length > 2 && document.querySelectorAll('#prog .n').length === 1") and not shown('#ret'), 'a swipe from a linked question returns to the first one, at the same point'); g.click('#yes2' if shown('#yes2') else '#back'); g.wait_for_timeout(150); say(here()[0] == 'ob/c-C', 'and from there to its chapter')
+        g.locator('.mnu:visible').first.click(); g.wait_for_selector('#menu[open]'); say(g.locator('#menu .mr.me').count() == 1 and g.locator('#menu .ms').count() == 3 and shown('.mg'), 'the menu shows where the reader is, every subject, and the main page'); g.click('#mex'); say(not g.evaluate("document.getElementById('menu').open"), 'and closes'); say(not errs, 'no errors ' + '; '.join(errs[:3])); b.close()
+    return not bad
 def update(old):
     """The version people have now -> this one -> one more edit, on the same phone, with progress saved in between. Then without internet."""
     bad = []; say = lambda c, m: (print(('ok    ' if c else 'WRONG ') + m), None if c else bad.append(m))
@@ -114,11 +140,12 @@ def update(old):
 if __name__ == '__main__':
     A = sys.argv[1:]; ok = True
     if A and A[0] == 'update' and len(A) > 1: ok = update(os.path.abspath(A[1]))
-    elif A and A[0] == 'features': ok = features()
+    elif A and A[0] == 'features': ok = features() & moving()
+    elif A and A[0] == 'moving': ok = moving()
     else:
         size = next((a for a in A if re.fullmatch(r'\d+x\d+', a)), '390x844'); W, H = map(int, size.split('x')); subs = [a for a in A if re.fullmatch(r'[a-z]{2}', a)] or ['ob', 'im', 'oo']; only = next((a[1:] for a in A if a.startswith('~')), None)
         for s in subs: ok &= every(s, W, H, 'dark' if 'dark' in A else 'light', only)
         if not A:
-            ok &= features()
+            ok &= features() & moving()
             with tempfile.TemporaryDirectory() as t: subprocess.run(f'git -C "{ROOT}" archive HEAD | tar -x -C "{t}"', shell=True, check=True); ok &= update(t)
     sys.exit(0 if ok else 1)
