@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""python3 tools/test.py            opens every question at every step on a phone size, then checks that progress survives an update
+python3 tools/test.py ob 820x1180 dark     one subject, another size, dark colours
+python3 tools/test.py features            only the buttons, filters, links and codes
+python3 tools/test.py update OLDFOLDER     only the update check: OLDFOLDER holds the version people have now
+Needs Python with Playwright and its Chromium. The fonts and the internet are not needed."""
+import sys, os, re, json, time, threading, http.server, tempfile, shutil, subprocess
+from playwright.sync_api import sync_playwright
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']
+class Site:
+    """A small server whose folder can be swapped while the browser is open, like publishing a new version."""
+    def __init__(s, folder):
+        s.folder = folder; s.down = False; s.log = []; me = s
+        class H(http.server.SimpleHTTPRequestHandler):
+            def translate_path(h, p): return os.path.join(me.folder, p.split('?')[0].split('#')[0].removeprefix('/w-beast').lstrip('/') or 'index.html')
+            def do_GET(h):
+                me.log.append(h.path)
+                if me.down: h.close_connection = True; return h.connection.close()
+                super().do_GET()
+            def log_message(h, *a): pass
+        s.srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), H); threading.Thread(target=s.srv.serve_forever, daemon=True).start(); s.url = f'http://127.0.0.1:{s.srv.server_port}/w-beast/'
+CHECK = r'''async ([sub, ids]) => { const out = [], bad = (id, k, m) => out.push(`${id} step ${k}: ${m}`), box = e => e.getBoundingClientRect(), $ = i => document.getElementById(i);
+  for (const id of ids) { location.hash = `${sub}/q-${id}`; for (let i = 0; i < 400 && wq.cur?.id !== id; i++) await new Promise(r => setTimeout(r, 5)); if (wq.cur?.id !== id) { bad(id, '-', 'did not open'); continue; } wq.stop(); const n = wq.st.length;
+    for (let k = -1; k <= n; k++) { try { wq.snap(k); } catch (e) { bad(id, k, 'error ' + e.message); continue; } const S = box($('stage')), P = $('pts');
+      if (document.documentElement.scrollWidth > innerWidth) bad(id, k, 'page wider than the screen'); if (P.scrollWidth > P.clientWidth + 1) bad(id, k, 'answer wider than its panel'); if ($('qbar').scrollWidth > $('qbar').clientWidth + 1) bad(id, k, 'question bar too wide');
+      if (S.height < 150) bad(id, k, 'model area only ' + Math.round(S.height)); if (!P.textContent.trim()) bad(id, k, 'empty answer');
+      for (const c of P.querySelectorAll('.tr>span')) if (c.scrollWidth > c.clientWidth + 1) { bad(id, k, 'table word cut: ' + c.textContent.slice(0, 40)); break; }
+      const L = [...document.querySelectorAll('#tags .tag,#minis:not([hidden]) .mini')].filter(e => e.style.display !== 'none' && e.offsetWidth).map(e => [e, box(e)]);
+      for (const [e, b] of L) { if (b.left < S.left - 1 || b.right > S.right + 1 || b.top < S.top - 1 || b.bottom > S.bottom + 1) bad(id, k, 'label outside: ' + e.textContent.slice(0, 40)); if (e.scrollHeight > e.clientHeight + 3) bad(id, k, 'label cut: ' + e.textContent.slice(0, 60)); }
+      if (k < n) for (let i = 0; i < L.length; i++) for (let j = 0; j < i; j++) { const a = L[i][1], b = L[j][1], w = Math.min(a.right, b.right) - Math.max(a.left, b.left), h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top); if (w > 4 && h > 4) bad(id, k, `labels overlap ${Math.round(w)}x${Math.round(h)}: ${L[i][0].textContent.slice(0, 24)} / ${L[j][0].textContent.slice(0, 24)}`); } } }
+  return out; }'''
+def every(sub, W=390, H=844, scheme='light', only=None):
+    site = Site(ROOT); err = []; t = time.time()
+    with sync_playwright() as p:
+        b = p.chromium.launch(args=ARGS); c = b.new_context(viewport={'width': W, 'height': H}, color_scheme=scheme, service_workers='block'); c.route('**/fonts.g*/**', lambda r: r.abort())
+        g = c.new_page(); g.on('pageerror', lambda e: err.append('page error: ' + str(e)[:300])); g.on('console', lambda m: err.append('console: ' + m.text[:200]) if m.type == 'error' and 'fonts' not in m.text and 'ERR_FAILED' not in m.text else None)
+        g.goto(site.url + '#' + sub); g.wait_for_function('window.wq && wq.sub'); ids = g.evaluate('wq.Q.map(q => q.id)'); ids = [i for i in ids if not only or re.match(only, i)]; out = []
+        for k in range(0, len(ids), 20): out += g.evaluate(CHECK, [sub, ids[k:k + 20]])
+        b.close()
+    print(f'{sub} {W}x{H} {scheme}: {len(ids)} questions in {time.time() - t:.0f}s, {len(out)} problems, {len(err)} errors'); print('\n'.join(out[:150] + err[:20])); return not out and not err
+def features():
+    """The things readers use: filters, search, diagnosis only, flags, linked topics and the way back, codes between devices, two open tabs."""
+    bad = []; say = lambda c, m: (print(('ok    ' if c else 'WRONG ') + m), None if c else bad.append(m)); site = Site(ROOT)
+    with sync_playwright() as p:
+        b = p.chromium.launch(args=ARGS); errs = []
+        def phone():
+            c = b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block'); c.route('**/fonts.g*/**', lambda r: r.abort()); g = c.new_page(); g.on('pageerror', lambda e: errs.append(str(e)[:200])); return c, g
+        c, g = phone(); at = lambda h, w: (g.evaluate(f"location.hash = '{h}'"), g.wait_for_function(w)); q = lambda i: at(('im/' if i[0] in 'ABNK' else SUB[0] + '/') + 'q-' + i, f"wq.cur?.id === '{i}'"); SUB = ['im']; n = lambda e: g.locator(e).count(); txt = lambda e: g.locator(e).first.inner_text()
+        g.goto(site.url); g.wait_for_function('window.wq'); say(n('.sub') == 2, 'two subjects on the first page')
+        g.click('.s-im .go'); g.wait_for_function("wq.mode === 'home' && wq.sub === 'im'"); all1 = n('.ch'); g.click('#hb [data-b=c]'); say(n('.ch') < all1 and 'Cases: Chest' not in txt('#chs') and 'Cases: Cardiology' in txt('#chs'), 'Cardiology only'); left = txt('#sum'); g.click('#hb [data-b=""]'); say('778' in txt('#sum') and '778' not in left, 'counts follow the branch: ' + left)
+        g.fill('#find', 'hoards'); g.wait_for_timeout(50); r = n('#chs .row'); say(0 < r < 40, f'search HOARDS: {r} questions'); g.fill('#find', 'zzz'); say('مفيش' in txt('#chs'), 'search with no result says so'); g.fill('#find', '')
+        g.click('#hf [data-f=fin]'); g.click('[data-c=A]'); g.wait_for_function("wq.mode === 'ch'"); say('Asked in the Final' in txt('#ql h2') and n('#ql .row') < 46, f'Final filter in chest cases: {n("#ql .row")} cases'); g.click('#cf [data-f=all]'); say(n('#ql .row') == 46 and n('#ql h2') == 4, 'all 46 chest cases in 4 groups'); names = txt('#ql').lower(); say('diagnosis' not in names, 'the list does not give the diagnosis away')
+        g.click('#dx'); first = g.locator('#ql [data-q]').first.get_attribute('data-q'); g.locator('#ql [data-q]').first.click(); g.wait_for_function(f"wq.cur?.id === '{first}'"); say(g.locator('#rel').is_hidden(), 'before the answer nothing shows the topic'); say(n('#qh mark') == 0, 'clue words are not marked yet'); g.click('#show'); say(g.locator('#rest').is_visible() and g.locator('#yes2').is_visible() and n('.cq') == 1 and n('#qh mark') > 0, 'diagnosis only: the answer, then next case or the rest'); g.click('#yes2'); g.wait_for_function(f"wq.cur && wq.cur.id !== '{first}'"); say(g.evaluate(f"wq.save.k['{first}'] === 1 && wq.cur.c === 'A'"), 'known, and the next chest case opened'); g.click('#show'); g.click('#rest'); say(n('.cq') >= 2 and g.evaluate('wq.save.dx') == 1, 'the rest of the case opens too'); g.click('#back'); g.wait_for_function("wq.mode === 'ch'"); g.click('#dx'); say(not g.evaluate('wq.save.dx'), 'diagnosis only is off again')
+        case = g.evaluate("wq.Q.find(q => q.rf && q.it.length > 2).id"); q(case); g.click('#show'); g.evaluate('wq.to(wq.st.length)'); rf = n('.rf .jl'); say(rf > 0, f'end of the case: {rf} links to the written questions'); t = g.locator('.rf .jl').first.get_attribute('data-j'); g.locator('.rf .jl').first.click(); g.wait_for_function(f"wq.cur?.id === '{t}'"); say(g.locator('#ret').is_visible(), 'the way back is there'); g.click('#ret'); g.wait_for_function(f"wq.cur?.id === '{case}'"); say(n('.cq') >= 3 and n('.rf') == 1, 'back to the same point of the case')
+        q('C6'); g.click('#rel'); g.wait_for_selector('#rels[open]'); k = n('#rl .row'); g.locator('#rl [data-q]').first.click(); g.wait_for_function("wq.cur?.id !== 'C6'"); g.click('#know'); g.wait_for_timeout(80); g.click('#ret'); g.wait_for_function("wq.cur?.id === 'C6'"); say(True, f'linked topic: {k} questions, and back')
+        for i in ('C6', 'V10', 'A9', 'B2'): q(i); g.click('#flag')
+        at('im/flags', "wq.mode === 'fl'"); say(n('#ql .fd') == 4 and txt('#ql .fd b') == '1', 'flags are grouped by chapter'); g.locator('#ql .fd summary').first.click(); say(g.locator('#ql .fd [data-q]').first.is_visible(), 'a chapter opens inside the flags page')
+        q('V10'); say(n('#pts .hc') > 5, 'comparison: names shown, answers hidden'); h = n('#pts .hc'); g.locator('#pts .hc').first.click(); say(n('#pts .hc') == h - 1, 'one cell opens alone'); g.click('#show'); g.evaluate('wq.to(wq.st.length)'); say(n('#pts .hc') == 0, 'all answers at the end'); g.click('#blind'); say(n('#pts .hc') > 5, 'and hidden again for revision'); g.click('#blind')
+        SUB[0] = 'ob'; at('ob', "wq.sub === 'ob' && wq.mode === 'home'"); say('0' in txt('#sum') and g.locator('#hb').is_hidden(), 'obstetrics has its own progress and no branches'); say(n('.ch') == 13, '13 obstetrics chapters'); g.click('#hf [data-f=star]'); say('/' in txt('.ch .cc'), 'the doctor star filter works'); g.click('#hf [data-f=all]')
+        at('ob/q-C5', "wq.sub === 'ob' && wq.cur?.id === 'C5'"); g.click('#know'); at('ob/q-D7', "wq.cur?.id === 'D7'"); g.click('#flag'); at('ob/q-Q3', "wq.cur?.id === 'Q3'"); g.click('#show'); g.evaluate('wq.to(wq.st.length)'); g.click('#no')
+        g.evaluate("location.hash = '#q-C7'"); g.wait_for_function("wq.cur?.id === 'C7' && location.hash === '#ob/q-C7'"); say(True, 'links from the old site still open')
+        code = g.evaluate('wq.code()'); boxes = g.evaluate("[localStorage.wq3d, localStorage['wq3d-im']]"); say(re.fullmatch(r'[A-Za-z0-9-]+', code) is not None, f'the code is letters and digits only ({len(code)} characters)')
+        c2, g2 = phone(); g2.goto(site.url); g2.wait_for_function('window.wq'); g2.click('#land .mvb'); g2.fill('#mvi', code); g2.click('#mva'); g2.wait_for_timeout(150); n2 = g2.evaluate("[localStorage.wq3d, localStorage['wq3d-im']]")
+        for x, y, s in zip(boxes, n2, ('ob', 'im')): x, y = json.loads(x), json.loads(y); say({i: v for i, v in x['k'].items()} == y['k'] and [i for i, v in sorted(x['g'].items()) if v] == sorted(y['g']), f'the code carries {s}: {len(y["k"])} answers, {len(y["g"])} flags')
+        ts = g2.evaluate('Date.now().toString(36)'); say(g2.evaluate(f"wq.readCode('OBS1-C1.C2_R3_-D1.D2-C2-{ts}')") == 5 and g2.evaluate("JSON.parse(localStorage.wq3d).k.C1 === 1"), 'a code from the old site still works'); say(g2.evaluate("wq.readCode('WB1-hello')") == -1, 'a broken code is refused')
+        t2 = c.new_page(); t2.goto(site.url + '#ob/q-R1'); t2.wait_for_function("wq.cur?.id === 'R1'"); t2.click('#know'); g.wait_for_timeout(200); say(g.evaluate("wq.save.k.R1 === 1 && wq.save.k.C5 === 1"), 'two open tabs keep each other up to date'); say(not errs, 'no errors ' + '; '.join(errs[:3])); b.close()
+    return not bad
+def update(old):
+    """The version people have now -> this one -> one more edit, on the same phone, with progress saved in between. Then without internet."""
+    bad = []; say = lambda c, m: (print(('ok    ' if c else 'WRONG ') + m), None if c else bad.append(m))
+    legacy = 'const SUBS' not in open(old + '/app.js').read(); site = Site(old); K = {'ob': 'wq3d', 'im': 'wq3d-im'}
+    with sync_playwright() as p, tempfile.TemporaryDirectory() as tmp:
+        b = p.chromium.launch(args=ARGS); c = b.new_context(viewport={'width': 390, 'height': 844}); c.route('**/fonts.g*/**', lambda r: r.abort()); errs = []
+        g = c.new_page(); g.on('pageerror', lambda e: errs.append(str(e)[:200])); get = lambda k: json.loads(g.evaluate(f"localStorage.getItem('{k}')") or 'null')
+        ready = lambda: g.wait_for_function("navigator.serviceWorker.controller && navigator.serviceWorker.controller.state === 'activated'", timeout=60000)
+        same = lambda x, y: all(x[m] == y[m] for m in ('k', 'g', 't', 'u'))
+        def study(sub, ids):  # through the buttons, as a reader does
+            pre = '' if legacy and site.folder == old else sub + '/'
+            for n, i in enumerate(ids):
+                g.evaluate(f"location.hash = '{pre}q-{i}'"); g.wait_for_function(f"wq.save.last === '{i}' && document.body.dataset.v === 'q'")
+                if n % 3 == 2: g.click('#flag')
+                if n % 2: g.click('#show'); g.evaluate('wq.to(wq.st.length)'); g.click('#no')
+                else: g.click('#know')
+        g.goto(site.url); g.wait_for_function('window.wq'); ready(); study('ob', ['C1', 'C2', 'C5', 'R3', 'D7', 'M12']);
+        if not legacy: study('im', ['A4', 'B3', 'C6', 'V10', 'K2', 'N9'])
+        was = {s: get(k) for s, k in K.items()}; print('saved in the old version:', {s: (len(v['k']), sum(v['g'].values())) for s, v in was.items() if v})
+        site.folder = ROOT; site.log.clear(); V = lambda: json.loads(re.search(r'id="meta" type="application/json">(.*?)<', open(site.folder + '/index.html').read()).group(1))['v']; ver = "JSON.parse(document.getElementById('meta')?.textContent || '{}').v"
+        for n in range(4):  # opened again and again, like a person: the new version must be there by the third time
+            g.goto('about:blank'); g.goto(site.url); g.wait_for_function('window.wq'); g.wait_for_timeout(2500)
+            if g.evaluate(ver) == V(): break
+        say(g.evaluate(ver) == V(), f'the new version is open after {n + 1} visits'); say(g.locator('.sub').count() == 2, 'the first page shows the subjects')
+        for s, w in was.items():
+            if w: say(same(w, get(K[s])), f'{s}: every answer and flag is still there'); say(w['last'] == get(K[s])['last'], f'{s}: it still knows the last question')
+        say('<b>' in g.locator('.s-ob .sc').inner_html(), 'obstetrics card: ' + g.locator('.s-ob .sc').inner_text())
+        study('im', ['A5', 'B7', 'C9', 'N3']); im = get(K['im']); say(was['ob']['k'] == get(K['ob'])['k'], 'studying medicine changes nothing in obstetrics')
+        # one more edit: a reworded question, a new one, and a new line of code
+        new = tmp + '/site'; shutil.copytree(ROOT, new, ignore=shutil.ignore_patterns('.git')); Q = json.load(open(new + '/im.json')); q = next(q for q in Q if q['id'] == 'C9'); q['q'] += ' (edited)'; x = json.loads(json.dumps(q)); x['id'] = 'C900'; Q.insert(Q.index(q) + 1, x); json.dump(Q, open(new + '/im.json', 'w'), ensure_ascii=False); open(new + '/app.js', 'a').write('\nwindow.edited = 1;\n'); r = subprocess.run([sys.executable, new + '/tools/release.py'], capture_output=True, text=True); say(r.returncode == 0, 'release: ' + r.stdout.split('\n')[0])
+        g.evaluate("location.hash = 'im/q-C9'"); g.wait_for_function("wq.cur?.id === 'C9'"); g.evaluate('wq.to(1)'); site.folder = new; site.log.clear(); g.evaluate('navigator.serviceWorker.getRegistration().then(r => r.update())'); g.wait_for_selector('#upd:not([hidden])', timeout=30000)
+        say(g.evaluate("wq.cur?.id === 'C9' && wq.sub === 'im'") and g.evaluate(ver) != V(), 'an update in the middle of a question waits, with a button'); got = sorted({x.split('?')[0].split('/')[-1] for x in site.log if '?v=' in x}); say(got == ['app.js', 'im.json', 'index.html'], 'only the edited files were downloaded: ' + ', '.join(got))
+        g.click('#back'); g.wait_for_function('window.edited && wq.mode === "ch"'); say(g.evaluate(ver) == V(), 'it is taken at the next page'); now = get(K['im']); say(all(now['k'].get(i) == v for i, v in im['k'].items()) and all(now['g'].get(i) == v for i, v in im['g'].items()), 'im: every answer and flag is still there'); say(g.locator('[data-q="C900"]').count() == 1, 'the new question is in the list'); say(get(K['im'] + '.bak') is not None, 'a copy from before the update is kept')
+        site.down = True; g.goto('about:blank'); g.goto(site.url); g.wait_for_function('window.wq'); g.click('.s-im .go'); g.wait_for_function("wq.sub === 'im' && wq.mode === 'home'"); g.evaluate("location.hash = 'im/q-A4'"); g.wait_for_function("wq.cur?.id === 'A4'"); g.click('#show'); say(g.locator('.cq').count() > 1, 'it all works without internet'); say(not errs, 'no errors ' + '; '.join(errs[:3])); b.close()
+    return not bad
+if __name__ == '__main__':
+    A = sys.argv[1:]; ok = True
+    if A and A[0] == 'update' and len(A) > 1: ok = update(os.path.abspath(A[1]))
+    elif A and A[0] == 'features': ok = features()
+    else:
+        size = next((a for a in A if re.fullmatch(r'\d+x\d+', a)), '390x844'); W, H = map(int, size.split('x')); subs = [a for a in A if re.fullmatch(r'[a-z]{2}', a)] or ['ob', 'im']; only = next((a[1:] for a in A if a.startswith('~')), None)
+        for s in subs: ok &= every(s, W, H, 'dark' if 'dark' in A else 'light', only)
+        if not A:
+            ok &= features()
+            with tempfile.TemporaryDirectory() as t: subprocess.run(f'git -C "{ROOT}" archive HEAD | tar -x -C "{t}"', shell=True, check=True); ok &= update(t)
+    sys.exit(0 if ok else 1)
