@@ -20,7 +20,7 @@ function rows(y0, y1, steps) { let s = `<rect x="${X0}" y="${y0}" width="${12 * 
 const range = (a, b, d) => Array.from({ length: Math.round((b - a) / d) + 1 }, (_, i) => a + i * d);
 const join = (P, f, c, w = 1.5) => P.slice(1).map((p, i) => ln(X(P[i][0]), f(P[i][1]), X(p[0]), f(p[1]), c, w, ` class="go" pathLength="1"${hh(p[0])}`)).join('');
 function sheet(d) {
-  let s = `<defs><pattern id="pgh" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" fill="#fff"/><rect width="1.5" height="4" fill="${INK}"/></pattern><pattern id="pgd" width="5" height="5" patternUnits="userSpaceOnUse"><rect width="5" height="5" fill="#fff"/><circle cx="1.6" cy="1.6" r=".95" fill="${INK}"/><circle cx="4.1" cy="4.1" r=".95" fill="${INK}"/></pattern></defs><rect width="${W}" height="${H}" rx="8" fill="#fffdfb"/>`;
+  let s = `<defs><pattern id="pgh" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" fill="#fff"/><rect width="1.5" height="4" fill="${INK}"/></pattern><pattern id="pgd" width="5" height="5" patternUnits="userSpaceOnUse"><rect width="5" height="5" fill="#fff"/><circle cx="1.6" cy="1.6" r=".95" fill="${INK}"/><circle cx="4.1" cy="4.1" r=".95" fill="${INK}"/></pattern></defs><rect x="-3" y="1" width="${W + 6}" height="${H + 4}" rx="11" fill="#2e2e5e" opacity=".07"/><rect x="-1.2" y="1" width="${W + 2.4}" height="${H + 1.4}" rx="9" fill="#2e2e5e" opacity=".13"/><rect width="${W}" height="${H}" rx="8" fill="#fffdfb"/>`;
   s += tx(10, 17, d.who, ' class="w"');
   // fetal heart
   s += rows(34, 130, []) + `<rect x="${X0}" y="${yF(160)}" width="${12 * HW}" height="${yF(120) - yF(160)}" fill="#dff2df" opacity=".75"/>`; for (const v of range(90, 190, 10)) s += ln(X0, yF(v), X(12), yF(v), v === 160 || v === 120 ? '#6aa86a' : G1, v === 160 || v === 120 ? 1 : .5);
@@ -55,7 +55,7 @@ function sheet(d) {
 const lastH = d => Math.max(...['fhr', 'cx', 'ct', 'pu'].flatMap(k => d[k].map(p => p[0])));
 window.FIG = {
   has: id => id in CH, data: CH, parts: PART,
-  open(box, id) {
+  open(box, id, first = 'all') { // first: what shows with the question, so the answers never flash
     let svg = null, on = null, view = null, goal = null, raf = 0, hour = 99, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
     const put = () => svg.setAttribute('viewBox', view.map(v => v.toFixed(2)).join(' ')), as = () => box.clientWidth / Math.max(1, box.clientHeight);
     const load = i => { if (on === i) return; on = i; box.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Partogram" preserveAspectRatio="xMidYMid meet">${sheet(CH[i])}</svg>`; svg = box.firstChild; hour = 99; };
@@ -70,7 +70,7 @@ window.FIG = {
       scale(f, cx, cy) { const w = Math.max(90, Math.min(Math.max(W, H * as()) * 1.15, view[2] * f)), k = w / view[2], b = box.getBoundingClientRect(), u = (cx - b.left) / b.width, v = (cy - b.top) / b.height; goal = [view[0] + view[2] * u * (1 - k), view[1] + view[3] * v * (1 - k), w, view[3] * k]; view = goal.slice(); put(); },
       at(cx, cy) { const b = box.getBoundingClientRect(), y = view[1] + (cy - b.top) / b.height * view[3]; return Object.keys(PART).filter(k => k !== 'all' && y >= PART[k][0] && y <= PART[k][1]); },
       close() { cancelAnimationFrame(raf); box.innerHTML = ''; }
-    }; me.go('all', true); return me;
+    }; me.go(first, true); return me;
   }
 };
 }
