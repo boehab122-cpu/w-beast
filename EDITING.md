@@ -33,6 +33,13 @@ Phones take the update by themselves: at once on the first pages, and at the nex
 - `history.state.s` holds the pages under the present one. `move(x, true)` opens a page on top, `move(x)` takes the present one's place, and `up(x)` steps back out. Going from question to question takes the place of the last one, so one swipe always leaves a question to its list. Never set `location.hash` in the code: it adds a page the reader then has to swipe through.
 - `python3 tools/test.py moving` walks these ways with real presses and swipes.
 
+## Search
+
+- One search (`search()` in `app.js`) serves five boxes: the first page and the menu look in every subject, a subject's page in that subject, a chapter in that chapter, the flags page in the flags. A new subject or chapter gets it by itself.
+- Words found in a question, its mnemonic or the name of its topic come first; words found only in the answer come under their own heading.
+- `SAME` lists different names of one thing (`pph|postpartum hemorrhage`), and `OWN` those that hold in one subject only (`ms` is mitral stenosis in medicine). Add a line there when a common name finds nothing.
+- `python3 tools/test.py searching` tries all five.
+
 ## Where things are
 
 | File | What it holds |
