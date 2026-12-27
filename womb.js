@@ -1,7 +1,7 @@
 // The womb model: uterus, tubes, cervix, fetus, placenta, cord, liquor. One parameter list, many states.
 const W0 = { S: 1, w: 1, cav: 1, th: .15, flab: 0, ten: 0, pur: 0, pale: 0, blu: 0, cxo: 0, eff: 0, vg: 0, ring: 0, ry: -.4, notch: 0, sep: 0, tear: 0, lusw: 0,
   bs: 1, bx: 0, by: 0, rot: 0, yaw: -38, fx: 1, leg: 0, foot: 0, arm: 0, hh: 1, hyd: 0, tb: 0, tg: 0, tp: 0, ty: 0, thin: 0,
-  b2: 0, b2x: 0, b2y: 0, b2r: 180, b2g: 0, b2p: 0, pl: -.12, ps: 1, ab: 0, clot: 0, inv: 0, plo: 0, pcol: 0,
+  b2: 0, b2x: 0, b2y: 0, b2r: 180, b2w: 999, b2g: 0, b2p: 0, pl: -.12, ps: 1, ab: 0, clot: 0, inv: 0, plo: 0, pcol: 0,
   liq: 1, lg: 0, bag: 0, gush: 0, cord: 1, cl: 1, cp: 0, cn: 0, ck: 0, cr: 1, bl: 0, bin: 0, mole: 0, sac: 0, tub: 0, ex: 0, exs: 1, burst: 0, infl: 0, germ: 0 };
 const BABY = { skin: C.skin };
 function baby(b, o) { // side view facing +x, head up; o.rot turns it (0 = head down)
@@ -55,7 +55,7 @@ function womb(P, extras = [], g = 1) { // returns opaque and translucent meshes
   if (P.ps > .03) { lens(pin, pc.n, P.ps * (S < .8 ? S * 1.1 : 1)); if (P.inv > .02) for (let i = 0; i < 9; i++) { const tn = [pc.n[1], -pc.n[0], 0], o = add(pc.p, mul(tn, (i - 4) * .095 * P.ps)), L = ths * P.inv * (.75 + .3 * ((i * 7) % 3) / 2); b.cap(o, add(o, mul(pc.n, -L)), .034, .022, C.plac, C.plac, 7, 2); b.at([0, 0, .06], {}, () => b.cap(o, add(o, mul(pc.n, -L)), .034, .022, C.plac, C.plac, 7, 2)); } }
   if (P.clot > .02) { const m = add(pc.p, mul(pc.n, (.02 + .1 * P.clot))); for (let i = 0; i < 7; i++) { const tn = [pc.n[1], -pc.n[0], 0]; b.sph(add(m, add(mul(tn, (i - 3) * .12), [0, 0, (i % 2) * .1 - .05])), .16 * P.clot * (1 - Math.abs(i - 3) * .12), C.dark, 10, 8); } }
   if (P.bs > .05) baby(b, bp);
-  if (P.b2 > .05) baby(b, { p: [P.b2x, Y(.1) + P.b2y, 0], s: P.b2 * 1.2, rot: P.b2r, yaw: P.b2r > 90 ? -38 : -142, tint: [[hex('#8f8a92'), P.b2g * .75], [C.white, P.b2p * .55]].filter(x => x[1] > .01) });
+  if (P.b2 > .05) baby(b, { p: [P.b2x, Y(.1) + P.b2y, 0], s: P.b2 * 1.2, rot: P.b2r, yaw: P.b2w < 900 ? P.b2w : P.b2r > 90 ? -38 : -142, tint: [[hex('#8f8a92'), P.b2g * .75], [C.white, P.b2p * .55]].filter(x => x[1] > .01) });
   // cord
   if (P.cord > .05 && P.bs > .05) { const s = pin, w = .3 * P.cl, sd = Math.sign(s[0] - U[0]) || 1; let L = [U, add(U, [.12 * sd, .2 * P.cl, .3]), [mix(U[0], s[0], .45) + w * .6, mix(U[1], s[1], .4) - w, .34], [mix(U[0], s[0], .7) - w * .7, mix(U[1], s[1], .7) + w * .5, .3], add(s, mul(pc.n, .12))]; if (P.cl < .4) L = [U, mixv(U, add(s, [0, 0, .2]), .5), add(s, mul(pc.n, .1))]; if (P.cp > .05) { const lo = mix(OS, bot - .35, P.cp); L = [U, [.62 * S, Y(-.35), .2], [.12 + c * .6, OS + .1, .25], [.16, lo, .2], [-.05, lo - .06, .25], [-.1 + c * .3, EX, .22], [.5 * S, Y(-.2), .3], add(s, mul(pc.n, .12))]; }
     const pt = curve(L, 44), cc = mixv(C.cord, C.blue, P.cr < 1 ? .3 : 0); b.tube(pt, .05, cc, 8); b.tube(pt.map((p, i) => add(p, [Math.cos(i * 1.1) * .04, 0, Math.sin(i * 1.1) * .04])), .02, C.heart, 5); if (P.cr > .5) b.tube(pt.map((p, i) => add(p, [Math.cos(i * 1.1 + 3) * .04, 0, Math.sin(i * 1.1 + 3) * .04])), .02, C.blue, 5);
@@ -226,4 +226,4 @@ Object.assign(WX, {
   beat(b, t, E, g) { b.at([.5, E.Y(1.1) + .3, .4], { s: .28 }, () => PR.heart(b)); },
 });
 const Wparse = {}; const wstate = n => Wparse[n] ||= (() => { const d = WS[n]; if (d == null) { console.warn('womb state', n); return { P: {}, X: [] }; } const [a, ...X] = d.split('|'), P = {}; a.split(',').forEach(s => { const [k, v] = s.split(':'); if (k && k in W0) P[k] = +v; }); return { P, X }; })();
-function wombAt(n, u) { const s = wstate(n), P = {}, e = smooth(0, .72, u); const own = s.P.bs === 0 || s.P.tub, same = new Set(['S', 'w', 'cav', 'bs', 'ps', 'liq', 'cord', 'tub', 'ex', 'sac', 'mole', 'by', 'pl']); for (const k in W0) { const z = s.P[k] ?? W0[k]; P[k] = own && same.has(k) ? z : mix(W0[k], z, e); } if (own && s.P.ex) P.exs = mix(.25, s.P.exs ?? 1, e); for (const k of ['b2x', 'b2r', 'b2y', 'ry']) if (k in s.P) P[k] = s.P[k]; return womb(P, s.X, s.X.length ? smooth(.5, 1, u) : 0); }
+function wombAt(n, u) { const s = wstate(n), P = {}, e = smooth(0, .72, u); const own = s.P.bs === 0 || s.P.tub, same = new Set(['S', 'w', 'cav', 'bs', 'ps', 'liq', 'cord', 'tub', 'ex', 'sac', 'mole', 'by', 'pl']); for (const k in W0) { const z = s.P[k] ?? W0[k]; P[k] = own && same.has(k) ? z : mix(W0[k], z, e); } if (own && s.P.ex) P.exs = mix(.25, s.P.exs ?? 1, e); for (const k of ['b2x', 'b2r', 'b2w', 'b2y', 'ry']) if (k in s.P) P[k] = s.P[k]; return womb(P, s.X, s.X.length ? smooth(.5, 1, u) : 0); }

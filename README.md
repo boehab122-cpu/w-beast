@@ -10,7 +10,7 @@ Medical finals and OSCE in 3D. Pick a subject, read a question or a case, answer
 |---|---|
 | Obstetrics, final | 502 questions |
 | Internal Medicine, final (Chest, Cardiology, Nephrology) | 670 questions and 108 cases |
-| Obstetrics, OSCE | 300 questions: history in Arabic, examination, pictures, cases, manoeuvres in motion, partograms |
+| Obstetrics, OSCE | 322 questions: history in Arabic, examination, pictures, cases, manoeuvres in motion, partograms, and a Models option (plastic models, instruments, ultrasound pictures) |
 
 Each person's progress and flags stay on their own device, separately for each subject. After the first visit the site works offline, and updates arrive by themselves.
 
