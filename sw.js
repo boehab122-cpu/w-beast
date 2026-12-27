@@ -1,8 +1,8 @@
 // Written by tools/release.py from tools/sw.template.js. Do not edit sw.js by hand.
 // Keeps the whole site on the device, so it opens without a connection. An update downloads only the files that changed,
 // checks every one, and takes over only when all of them have arrived. Saved progress is not kept here and is never touched.
-const V = "wbeast-f179afb1af", FONTS = 'wbeast-fonts', CSS = "https://fonts.googleapis.com/css2?family=Archivo+Black&family=Erica+One&family=Rancho&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;0,800;1,400&family=Tajawal:wght@500;700&display=swap", LIST = 'files.json', FILES = {
- "index.html": "298cf34879",
+const V = "wbeast-3e233b72b0", FONTS = 'wbeast-fonts', CSS = "https://fonts.googleapis.com/css2?family=Archivo+Black&family=Erica+One&family=Rancho&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;0,800;1,400&family=Tajawal:wght@500;700&display=swap", LIST = 'files.json', FILES = {
+ "index.html": "dc2be27783",
  "manifest.webmanifest": "0053da6423",
  "favicon.png": "de6d291012",
  "apple-touch-icon.png": "5ad4119104",
@@ -15,7 +15,7 @@ const V = "wbeast-f179afb1af", FONTS = 'wbeast-fonts', CSS = "https://fonts.goog
  "extra.js": "031a509ba2",
  "app.js": "bc0a26998b",
  "install.js": "9c59f563da",
- "questions.json": "c6cbbaf38e",
+ "questions.json": "6df605533e",
  "topics.json": "f29d5cd538",
  "art-ob.png": "313109d6dc",
  "im.json": "0ca6fc77fa",
