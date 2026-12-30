@@ -1,8 +1,8 @@
 // Written by tools/release.py from tools/sw.template.js. Do not edit sw.js by hand.
 // Keeps the whole site on the device, so it opens without a connection. An update downloads only the files that changed,
 // checks every one, and takes over only when all of them have arrived. Saved progress is not kept here and is never touched.
-const V = "wbeast-61a7adbf25", FONTS = 'wbeast-fonts', CSS = "https://fonts.googleapis.com/css2?family=Archivo+Black&family=Erica+One&family=Rancho&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;0,800;1,400&family=Tajawal:wght@500;700&display=swap", LIST = 'files.json', FILES = {
- "index.html": "3d5549062b",
+const V = "wbeast-fbf8e9100f", FONTS = 'wbeast-fonts', CSS = "https://fonts.googleapis.com/css2?family=Archivo+Black&family=Erica+One&family=Rancho&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;0,800;1,400&family=Tajawal:wght@500;700&display=swap", LIST = 'files.json', FILES = {
+ "index.html": "39ca8bb149",
  "manifest.webmanifest": "0053da6423",
  "favicon.png": "de6d291012",
  "apple-touch-icon.png": "5ad4119104",
