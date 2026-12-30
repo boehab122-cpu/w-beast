@@ -429,6 +429,24 @@ for (const k of ['pointerup', 'pointercancel']) stage.addEventListener(k, e => {
 stage.addEventListener('wheel', e => { if (mode !== 'q') return; e.preventDefault(); if (fig) return fig.scale(Math.exp(e.deltaY * .001), e.clientX, e.clientY); user = true; zoom = clamp(zoom * Math.exp(e.deltaY * .001), .35, 1.7); wake(); }, { passive: false });
 let sz = 0; const ro = new ResizeObserver(() => { if (fig) return fig.fit(); const k = Math.round(aspect() * 10); if (cur && k !== sz) { sz = k; layout(); view = null; } wake(); }); ro.observe(stage); cv.addEventListener('regl', () => { free(true); wake(); }); // a phone may take the graphics memory away while the page is in the background: everything is built again
 document.addEventListener('visibilitychange', () => { wake(); if (!document.hidden) setTimeout(() => { if (R3?.lost() && !document.hidden) location.reload(); }, 2500); }); addEventListener('hashchange', route);
+/* ---------- how much of the screen the models get, against the question (remembered apart for tall and wide screens) ---------- */
+{ const H = $('split'), wide = matchMedia('(min-width:900px) and (orientation:landscape),(orientation:landscape) and (max-height:520px)'), STEPS = [0, .3, .5, .62, .72], A = $('app');
+  let S = {}; try { S = JSON.parse(localStorage.getItem('wbsplit')) || {}; } catch {}
+  const key = () => wide.matches ? 'l' : 'p', size = e => wide.matches ? e.offsetWidth : e.offsetHeight, now = () => size(stage) / Math.max(1, size(stage) + size($('pan')));
+  const apply = () => { const v = S[key()], on = typeof v === 'number'; document.body.classList.toggle('sp', on); document.body.classList.toggle('sp0', v === 0); if (on) { A.style.setProperty('--sa', v + 'fr'); A.style.setProperty('--sb', 1 - v + 'fr'); } };
+  const set = v => { S[key()] = v < .14 ? 0 : Math.min(.72, Math.round(v * 100) / 100); apply(); try { localStorage.setItem('wbsplit', JSON.stringify(S)); } catch {} };
+  // left or up: the handle goes that way and the question grows; right or down: the models grow
+  const step = d => { const v = now(), n = d > 0 ? STEPS.find(x => x > v + .04) : [...STEPS].reverse().find(x => x < v - .04); if (n != null) set(n); };
+  const at = e => { const r = A.getBoundingClientRect(), P = $('pan').getBoundingClientRect(), Q = $('qbar').getBoundingClientRect(); return wide.matches ? (e.clientX - r.left) / r.width : (e.clientY - Q.bottom) / Math.max(1, P.bottom - Q.bottom); };
+  let p = null, drag = false;
+  H.addEventListener('pointerdown', e => { p = { x: e.clientX, y: e.clientY, b: e.target.closest('button') }; drag = false; H.setPointerCapture(e.pointerId); e.preventDefault(); });
+  H.addEventListener('pointermove', e => { if (!p) return; if (!drag && Math.hypot(e.clientX - p.x, e.clientY - p.y) < 8) return; drag = true; set(at(e)); });
+  H.addEventListener('pointerup', () => { if (p && !drag && p.b) step(p.b === H.firstElementChild ? -1 : 1); p = null; });
+  H.addEventListener('pointercancel', () => p = null);
+  H.addEventListener('click', e => { const b = e.target.closest('button'); if (b && !e.detail) step(b === H.firstElementChild ? -1 : 1); }); // keyboard
+  wide.addEventListener('change', apply); apply();
+}
+
 if (!R3) $('nogl').hidden = false;
 if (!put('wbtry', '1')) { $('nosave').hidden = false; }
 route();
