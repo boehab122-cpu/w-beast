@@ -194,6 +194,7 @@ const LEC = { ob: {
   lal: ['Abnormal Labor', ['Occipito-posterior', 'R20 T10 M70 C24'], ['Asynclitism', 'D24 R15 T9 U35 M35 C25'], ['Face, brow & shoulder', 'T11 D31 M39 I7'], ['Breech', 'D30 R18 C29 I10 L11 L12 L26 L13 L28 L25 L27 U19'], ['ECV & version', 'D34 I19 X10 C16 R19 D33 I20 C17'], ['Cord presentation & prolapse', 'R53 M34 L14 S48']],
   lap: ['Acute Pain', ['Acute abdomen', 'R44 S12 S23 S22 S21'], ['Bacteriuria & pyelonephritis', 'P7 R50 S25 S26 C34 M53 M54 S47']],
   lcpd: ['CPD', ['Pelvis, definition & causes', 'D25 D26 R17 P35 T29 R12'], ['Diagnosis & complications', 'U34 C23 S44 S45'], ['Trial of labor & management', 'D28 M31 M32 I9']],
+  lrh: ['RH Immunization', ['Definition & sensitization', 'D22 S36 S37 S38'], ['Diagnosis', 'U26 U25 U16 U27'], ['Prevention: anti-D', 'I27 T25 T32 M72 S7'], ['Management', 'M27 I28']],
 } };
 const starred = q => /[MR]/.test(q.fl) || q.src.includes('61.5');
 function lecture(id) {
