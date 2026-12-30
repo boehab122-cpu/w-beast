@@ -184,13 +184,30 @@ const wake = () => { if (!raf && !document.hidden) raf = requestAnimationFrame(t
 
 /* ---------- lists ---------- */
 const CV = '<svg class="cv" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>';
-const FN = { all: 'الكل', b615: 'امتحان 61.5', b62: 'مراجعة 62', fin: 'جه في الفاينل', ex: 'جه في امتحان', star: 'نجمة الدكتور', old: 'جه قبل كده', hot: 'اتكرر 4 مرات أو أكتر', todo: 'لسه مثبتتش' }, isF = q => q.src.some(s => /^Final/.test(s));
+const FN = { all: 'الكل', lec: 'المحاضرات', b615: 'امتحان 61.5', b62: 'مراجعة 62', fin: 'جه في الفاينل', ex: 'جه في امتحان', star: 'نجمة الدكتور', old: 'جه قبل كده', hot: 'اتكرر 4 مرات أو أكتر', todo: 'لسه مثبتتش' }, isF = q => q.src.some(s => /^Final/.test(s));
 const okf = q => save.f === 'fin' ? isF(q) : save.f === 'b615' ? q.src.includes('61.5') : save.f === 'b62' ? q.src.includes('62') : save.f === 'ex' ? q.src.some(s => /^(Exam|Final)/.test(s)) : save.f === 'star' ? /[MR]/.test(q.fl) || q.src.includes('61.5') : save.f === 'old' ? q.rp > 0 : save.f === 'hot' ? q.rp > 3 : save.f === 'todo' ? save.k[q.id] !== 1 : true, okb = q => !save.b || (q.br ? q.br === save.b : !SUBS[sub].strict), ok = q => okf(q) && okb(q);
 let CH = [];
+/* revision by lecture: each group's starred questions come first, the unstarred ones after them */
+const LEC = { ob: {
+  lsd: ['Shoulder Dystocia', ['Definition & risk factors', 'D32 R23 R21 D19'], ['Complications', 'C44 C28'], ['Management', 'M36 M37 X12 M38 M28 L10']],
+  lnl: ['Normal Labor', ['Onset & diagnosis of labor', 'D11 L24 T5 L1 L4 P9'], ['Fetal head & mechanism', 'P29 P32 D23 P33 P34 P31 P30 T12'], ['1st stage & partogram', 'M69 M29 L6 T27 L29 L5 T6 R13 L7'], ['2nd stage & newborn', 'D35 L30 L8 L9'], ['3rd stage & ecbolics', 'D36 M30 T16 L23 L22 T28 I22 X5']],
+  lal: ['Abnormal Labor', ['Occipito-posterior', 'R20 T10 M70 C24'], ['Asynclitism', 'D24 R15 T9 U35 M35 C25'], ['Face, brow & shoulder', 'T11 D31 M39 I7'], ['Breech', 'D30 R18 C29 I10 L11 L12 L26 L13 L28 L25 L27 U19'], ['ECV & version', 'D34 I19 X10 C16 R19 D33 I20 C17'], ['Cord presentation & prolapse', 'R53 M34 L14 S48']],
+  lap: ['Acute Pain', ['Acute abdomen', 'R44 S12 S23 S22 S21'], ['Bacteriuria & pyelonephritis', 'P7 R50 S25 S26 C34 M53 M54 S47']],
+  lcpd: ['CPD', ['Pelvis, definition & causes', 'D25 D26 R17 P35 T29 R12'], ['Diagnosis & complications', 'U34 C23 S44 S45'], ['Trial of labor & management', 'D28 M31 M32 I9']],
+} };
+const starred = q => /[MR]/.test(q.fl) || q.src.includes('61.5');
+function lecture(id) {
+  const d = LEC[sub]?.[id]; if (!d) return null; const [n, ...G] = d, h = {}, q = [];
+  for (const on of [true, false]) for (const [name, ids] of G) for (const x of ids.split(' ')) if (BY[x] && starred(BY[x]) === on) { q.push(BY[x]); h[x] = on ? name : 'مهم كمان (من غير نجمة)'; }
+  return { id, n, q, h, lec: true };
+}
+const chOrLec = id => CH.find(c => c.id === id) || lecture(id), lecOf = q => { const l = save.from && lecture(save.from); return l && l.q.includes(q) ? l : null; };
+const lecRow = id => { const c = lecture(id), d = c.q.filter(q => save.k[q.id] === 1).length; return `<button class="ch" data-c="${id}"><span class="cn">${c.n}</span><span class="cc">${d ? `<em>${d}</em> / ` : ''}${c.q.length}</span><span class="bar"><i style="width:${d / c.q.length * 100}%"></i></span></button>`; };
+
 const PRAC = { ob: { M29: 1, L6: 1 }, im: {}, oo: {} };
 const pills = q => q.src.map(s => `<span class="pl ${/^(Final|×[4-9])/.test(s) ? 'fin' : s === '61.5' ? 'e6' : s === '62' ? 'r2' : /^Essay/.test(s) ? 'ess' : /^Out/.test(s) ? 'out' : /^(History|Examination|Picture|Case|Operative|Model)$/.test(s) ? 'ty' : ''}">${esc(s)}</span>`).join('') + (q.al ? `<span class="pl">${esc(q.al)}</span>` : '') + (PRAC[sub][q.id] ? '<span class="pl out">Practical</span>' : '');
 const star = q => /[MNER]/.test(q.fl) ? `<svg class="st ${/[MER]/.test(q.fl) ? 'on' : ''}" viewBox="0 0 24 24" aria-label="${/M/.test(q.fl) ? 'الدكتور أكد عليه' : /E/.test(q.fl) ? 'جه في امتحان 61.5' : /R/.test(q.fl) ? 'في بوك مراجعة 62' : 'في الـshort notes'}"><path d="M12 2.5l2.9 6.2 6.7.8-5 4.6 1.4 6.7-6-3.4-6 3.4 1.4-6.7-5-4.6 6.7-.8z"/></svg>` : '';
-function chips(id) { const F = SUBS[sub].fl.slice(); if (!F.includes('star') && Q.some(q => /M/.test(q.fl))) F.splice(2, 0, 'star'); if (!F.includes(save.f)) save.f = 'all'; $(id).innerHTML = F.map(k => `<button data-f="${k}" aria-pressed="${save.f === k}">${FN[k]}</button>`).join(''); }
+function chips(id) { const F = SUBS[sub].fl.slice(); if (!F.includes('star') && Q.some(q => /M/.test(q.fl))) F.splice(2, 0, 'star'); if (id === 'hf' && LEC[sub]) F.splice(1, 0, 'lec'); if (!F.includes(save.f)) save.f = 'all'; $(id).innerHTML = F.map(k => `<button data-f="${k}" aria-pressed="${save.f === k}">${FN[k]}</button>`).join(''); }
 function branches(id) { const B = SUBS[sub].br; $(id).hidden = !B; if (B) $(id).innerHTML = [['', 'الكل'], ...Object.entries(B)].map(([k, n]) => `<button data-b="${k}" class="b-${k || 'x'}" aria-pressed="${(save.b || '') === k}">${n}</button>`).join(''); }
 const KS = { 1: 'ثبتت', 2: 'أعيدها', 3: 'شفتها' }, FLAG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4h12.5l-3 4.5 3 4.5H6"/></svg>', flagd = q => save.g[q.id] === 1;
 const noOf = q => q.id.replace(/^[A-Z]+/, ''), num = q => (isCase(q) ? '' : 'Q') + noOf(q), nameOf = q => (isCase(q) ? 'Case ' : 'Q') + noOf(q);
@@ -210,16 +227,16 @@ function home() {
 const chRow = c => { const V = c.q.filter(okb); if (!V.length) return ''; const L = V.filter(okf), d = V.filter(q => save.k[q.id] === 1).length; return `<button class="ch${CASES.includes(c.id) && sub === 'im' ? ' b-' + c.q[0].br : ''}" data-c="${c.id}" ${L.length ? '' : 'disabled'}><span class="cn">${esc(c.n)}${TP.st?.[c.id] ? `<i class="sr" aria-label="${TP.st[c.id]} من 5">${'★'.repeat(TP.st[c.id])}</i>` : ''}</span><span class="cc">${save.f === 'all' ? (d ? `<em>${d}</em> / ` : '') + V.length : L.length + ' / ' + V.length}</span><span class="bar"><i style="width:${d / V.length * 100}%"></i></span></button>`; };
 function list() {
   if (busyBox('home')) return found($('chs'), Q, SUBS[sub].h1, ok, 'home');
-  const G = SUBS[sub].groups; $('chs').innerHTML = G ? G.map(([n, ids]) => { const h = CH.filter(c => ids.includes(c.id)).map(chRow).join(''); return h ? `<h2>${n}</h2>${h}` : ''; }).join('') : CH.map(chRow).join('');
+  const G = SUBS[sub].groups; if (save.f === 'lec' && LEC[sub]) return void ($('chs').innerHTML = Object.keys(LEC[sub]).map(lecRow).join('')); $('chs').innerHTML = G ? G.map(([n, ids]) => { const h = CH.filter(c => ids.includes(c.id)).map(chRow).join(''); return h ? `<h2>${n}</h2>${h}` : ''; }).join('') : CH.map(chRow).join('');
 }
 const GP = ['Asked in the Final', 'Asked in other exams', 'Department and lecture cases', 'Not asked written yet, but ready'];
 function chapter(id) {
-  const c = CH.find(c => c.id === id); if (!c) return up(sub); if (chOf !== id || pick) { seek.ch = ''; chOf = id; } page('ch', 'ch'); $('fch').placeholder = `دوّر في ${c.n.length < 27 ? c.n : 'الشابتر ده'} بس`; $('fch').setAttribute('aria-label', 'دوّر في ' + c.n); trail = null; save.from = ''; if (pick) { pick = false; if (!c.q.some(ok)) { save.f = 'all'; save.b = ''; keep(); } } $('cf').hidden = false; $('ct').textContent = c.n; document.title = `${c.n} | W Beast`; const cs = sub === 'im' && CASES.includes(id); chips('cf'); if (cs) $('cbr').hidden = true; else branches('cbr');
+  const c = chOrLec(id); if (!c) return up(sub); if (chOf !== id || pick) { seek.ch = ''; chOf = id; } page('ch', 'ch'); $('fch').placeholder = `دوّر في ${c.n.length < 27 ? c.n : 'الشابتر ده'} بس`; $('fch').setAttribute('aria-label', 'دوّر في ' + c.n); trail = null; save.from = ''; if (pick) { pick = false; if (!c.q.some(ok)) { save.f = 'all'; save.b = ''; keep(); } } $('cf').hidden = false; $('ct').textContent = c.n; document.title = `${c.n} | W Beast`; const cs = sub === 'im' && CASES.includes(id); if (c.lec) { save.from = id; $('cf').hidden = $('cbr').hidden = true; } else { chips('cf'); if (cs) $('cbr').hidden = true; else branches('cbr'); }
   $('dx').hidden = !cs; if (cs) $('dx').setAttribute('aria-pressed', !!save.dx); chList(); $('chap').scrollTop = busyBox('ch') ? seekY.ch || 0 : save.sc?.[0] === id ? save.sc[1] : 0;
 }
 function chList() {
-  const id = CHID(), c = CH.find(c => c.id === id), cs = sub === 'im' && CASES.includes(id); if (busyBox('ch')) return found($('ql'), c.q, c.n, ok, 'ch'); let s = null, bb = null; const L = c.q.filter(ok), mixed = !cs && !save.b && SUBS[sub].mix && new Set(L.map(q => q.br)).size > 1;
-  const head = q => { let h = ''; if (mixed && q.br && q.br !== bb) { bb = q.br; h += `<h2 class="bh b-${bb}">${SUBS[sub].br[bb]}</h2>`; } const k = cs ? GP[q.gp] : q.sec || c.n; if (k !== s) { s = k; h += `<h2${q.br ? ` class="b-${q.br}"` : ''}>${esc(k)}</h2>`; } return h; };
+  const id = CHID(), c = chOrLec(id), cs = sub === 'im' && CASES.includes(id); if (busyBox('ch')) return found($('ql'), c.q, c.n, ok, 'ch'); let s = null, bb = null; const L = c.lec ? c.q : c.q.filter(ok), mixed = !cs && !save.b && SUBS[sub].mix && new Set(L.map(q => q.br)).size > 1;
+  const head = q => { let h = ''; if (mixed && q.br && q.br !== bb) { bb = q.br; h += `<h2 class="bh b-${bb}">${SUBS[sub].br[bb]}</h2>`; } const k = c.lec ? c.h[q.id] : cs ? GP[q.gp] : q.sec || c.n; if (k !== s) { s = k; h += `<h2${q.br ? ` class="b-${q.br}"` : ''}>${c.lec ? `<bdi>${esc(k)}</bdi>` : esc(k)}</h2>`; } return h; };
   $('ql').innerHTML = L.length ? (TP.ld?.[id] ? `<p class="ld">${fmt(TP.ld[id])}</p>` : '') + (cs ? L.slice().sort((a, b) => a.gp - b.gp || a.id.slice(1) - b.id.slice(1)) : L).map(q => head(q) + rowq(q)).join('') : '<p class="emp">مفيش أسئلة بالفلتر ده في الشابتر.</p>';
 }
 
@@ -333,7 +350,7 @@ const FIRST = () => flat || cur.see || cur.op ? 'اكشف الإجابة' : isCa
 function question(q) {
   if (pick) { pick = false; save.from = ''; } if (trail?.id === q.id) { resume = resume || { id: q.id, step: trail.step }; save.from = trail.from; trail = null; } // came back to the first question with a swipe
   free(); page('q', 'q'); cur = q; chose = -1; flat = !q.it.some(x => x.v); const ch = flat && q.fig && window.FIG?.has(q.fig); document.body.classList.toggle('tx', flat && !ch); document.body.classList.toggle('chart', !!ch); if (ch) { document.body.classList.add('asking'); fig = FIG.open($('fig'), q.fig, q.f0); } $('again').textContent = flat ? 'اكشف كله' : 'شوفها تاني'; $('hintb').hidden = !q.ar; save.last = q.id; save.lt = Date.now(); keep(); rev.clear(); vis.clear(); tbl = q.it.some(x => x.h); hint = false; step = -1; orb = { az: 0, el: 0 }; zoom = 1; minis = null; document.title = `${nameOf(q)} | W Beast`; if (q.br) document.body.dataset.b = q.br; else delete document.body.dataset.b;
-  const cs = isCase(q); document.body.classList.toggle('case', cs); $('qn').innerHTML = cs ? `<small>Case</small>${q.id.slice(1)}` : 'Q' + noOf(q); story(); $('qp').innerHTML = star(q) + pills(q); if ($('rels').open) $('rels').close(); relb(); const o = trail && BY[trail.id]; $('ret').hidden = !o || o === q; if (o) $('ret').innerHTML = `<span>ارجع لسؤالك</span><bdi>${esc(o.ch)} · ${nameOf(o)}</bdi>`; flagb(); $('back').querySelector('small').textContent = run ? 'نتايج البحث' : save.from === 'flags' ? 'Flags' : q.ch; $('show').textContent = FIRST(); $('qbar').scrollTop = 0;
+  const cs = isCase(q); document.body.classList.toggle('case', cs); $('qn').innerHTML = cs ? `<small>Case</small>${q.id.slice(1)}` : 'Q' + noOf(q); story(); $('qp').innerHTML = star(q) + pills(q); if ($('rels').open) $('rels').close(); relb(); const o = trail && BY[trail.id]; $('ret').hidden = !o || o === q; if (o) $('ret').innerHTML = `<span>ارجع لسؤالك</span><bdi>${esc(o.ch)} · ${nameOf(o)}</bdi>`; flagb(); $('back').querySelector('small').textContent = run ? 'نتايج البحث' : save.from === 'flags' ? 'Flags' : lecOf(q)?.n || q.ch; $('show').textContent = FIRST(); $('qbar').scrollTop = 0;
   buildScene(q); $('tags').innerHTML = st.map(s => `<div class="tag" style="display:none">${esc(s.lab)}</div>`).join(''); $('tags').className = st.length > 12 ? 'dn' : ''; view = null; t0 = now(); until = t0 + (scene ? 2600 : 400); panel(); wake();
   if (resume?.id === q.id && resume.step >= 0) { const k = Math.min(resume.step, st.length); if (tbl) st.slice(0, k).forEach(s => s.it.x.r && vis.add(s.it.s[0])); resume = null; to(k); } else resume = null;
 }
@@ -367,9 +384,9 @@ function to(k) { step = clamp(k, -1, st.length); if (st[step]?.it.x.r) vis.add(s
 function nextQ(d = 1) {
   if (trail) { const T = inT(trail.k).filter(q => q.id !== trail.id && (q === cur || save.k[q.id] !== 1)), i = T.indexOf(cur), n = i < 0 ? null : T[i + d]; return n ? go('q-' + n.id, false) : comeBack(); }
   if (run) { const i = run.L.indexOf(at()), n = i < 0 ? null : run.L[i + d]; return void (n ? move(n) : outQ()); }
-  const L = Q.filter(q => q === cur || (save.from === 'flags' ? flagd(q) : ok(q))), cs = isCase(cur) && save.from !== 'flags', M = cs ? L.filter(q => cid(q) === cid(cur)).sort((a, b) => a.gp - b.gp || a.id.slice(1) - b.id.slice(1)) : L, n = M[M.indexOf(cur) + d]; if (n) go('q-' + n.id, false); else up(sub + '/' + home0());
+  const l = lecOf(cur), L = l ? l.q : Q.filter(q => q === cur || (save.from === 'flags' ? flagd(q) : ok(q))), cs = isCase(cur) && save.from !== 'flags', M = cs ? L.filter(q => cid(q) === cid(cur)).sort((a, b) => a.gp - b.gp || a.id.slice(1) - b.id.slice(1)) : L, n = M[M.indexOf(cur) + d]; if (n) go('q-' + n.id, false); else up(sub + '/' + home0());
 }
-const home0 = () => save.from === 'flags' ? 'flags' : 'c-' + cid(cur);
+const home0 = () => save.from === 'flags' ? 'flags' : 'c-' + (lecOf(cur)?.id || cid(cur));
 const mark = v => { setK(cur.id, v); nextQ(); };
 
 /* ---------- new versions: taken by themselves, never in the middle of a question ---------- */
